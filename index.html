@@ -60,7 +60,7 @@ input[type=range]{width:100%;accent-color:var(--mag)}
 .seg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:10px;border:0;background:#1d1040;color:#c9b8f0;font-size:.8rem;font-weight:700;font-family:inherit;cursor:pointer}
 .seg button.on{background:#f0709f;color:#fff}
 nav{position:fixed;left:0;right:0;bottom:0;background:#170a30;border-top:1px solid #2f1c5c;z-index:7;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav button{background:none;border:0;color:#a37fd9;padding:6px 2px 8px;font-size:.68rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
 nav button .i{font-size:1.3rem}
 nav button.on{color:#ff8fc3}
@@ -126,6 +126,26 @@ body.lock #login{display:grid}body.lock #app,body.lock nav,body.lock #set,body.l
 .dot2{display:inline-block;width:9px;height:9px;border-radius:50%;background:#35e06b;box-shadow:0 0 8px #35e06b;margin-left:6px}
 .pill{font-size:.7rem;color:var(--mut);white-space:nowrap}
 [hidden]{display:none!important}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.sg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:0;background:#1d1040;color:#c9b8f0;font-size:.85rem;font-weight:700;font-family:inherit;cursor:pointer}
+.sg button.on{background:#f0709f;color:#fff}
+.bdg{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--red);color:#fff;font-size:.7rem;font-weight:800;text-align:center}
+.rrow{display:flex;gap:12px;padding:12px;margin-bottom:10px;align-items:flex-start}
+.rrow .em img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pimg{position:relative;height:150px;margin:6px 0 10px}.pbn{height:120px;border-radius:14px;overflow:hidden;background:#150a2c;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut)}.pbn img{width:100%;height:100%;object-fit:cover}
+.ppa{position:absolute;left:14px;bottom:0;width:64px;height:64px;border-radius:50%;overflow:hidden;background:#241448;border:3px solid #120a25;display:grid;place-items:center;font-size:1.4rem}.ppa img{width:100%;height:100%;object-fit:cover}
+.pbt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rrow .em{width:46px;height:46px;border-radius:14px;overflow:hidden;background:#150a2c;border:1px solid var(--line);display:grid;place-items:center;font-size:1.6rem;flex:none}
+.rrow .sp{flex:1;min-width:0}.rrow b{display:block;word-break:break-word}.rrow small{display:block;color:var(--mut);margin-top:2px;word-break:break-word}
+.rrow .a{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:.68rem;color:#c9b8f0;margin:4px 4px 0 0}
+.tag.g{border-color:var(--ok);color:var(--ok)}.tag.r{border-color:var(--red);color:var(--red)}.tag.o{border-color:#f0b24a;color:#f0b24a}
+.newb{width:100%;margin-bottom:14px;min-height:46px;font-size:.95rem}
+textarea{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit;resize:vertical;min-height:90px}
+.rk{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.9rem}.rk .nm{flex:0 0 38%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .tr{flex:1;height:10px;border-radius:6px;background:#150a2c;overflow:hidden}.rk .tr i{display:block;height:100%;background:var(--mag);border-radius:6px}.rk .v{flex:0 0 auto;min-width:22px;text-align:right;font-weight:700}
+nav button{font-size:.6rem}
+.rrow.off .em,.rrow.off b{opacity:.5}
 </style>
 </head>
 <body class="lock">
@@ -140,6 +160,8 @@ body.lock #login{display:grid}body.lock #app,body.lock nav,body.lock #set,body.l
 <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
 <symbol id="frame" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M3 7h2M3 17h2M19 7h2M19 17h2"/></symbol>
 <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21a2 2 0 0 0 4 0"/></symbol>
 <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 </defs></svg>
 
@@ -157,12 +179,36 @@ body.lock #login{display:grid}body.lock #app,body.lock nav,body.lock #set,body.l
     <h2 style="margin-top:34px">Utilisateurs par mois</h2>
     <div class="card"><div class="chart" id="chart"></div><div class="labels" id="labels"></div></div>
     <div class="note" id="dnote">Chiffres en direct depuis la base VYRO.</div>
+    <div id="extra"></div>
   </section>
 
   <!-- Utilisateurs -->
   <section id="p-users" hidden>
-    <div class="search"><svg class="i"><use href="#search"/></svg><input type="search" id="uq" placeholder="Rechercher" maxlength="30" autocomplete="off" aria-label="Rechercher un utilisateur"></div>
-    <div id="ulist"></div>
+    <div class="sg" id="usg"><button data-u="u" class="on">Utilisateurs</button><button data-u="r">Signalements <span class="bdg" id="rbdg" hidden>0</span></button></div>
+    <div id="rlist" hidden></div>
+    <div id="uwrap"><div class="search"><svg class="i"><use href="#search"/></svg><input type="search" id="uq" placeholder="Rechercher" maxlength="30" autocomplete="off" aria-label="Rechercher un utilisateur"></div>
+    <div id="ulist"></div></div>
+  </section>
+
+  <!-- Salons -->
+  <section id="p-rooms" hidden>
+    <button class="btn main newb" id="rnew">＋ Nouveau salon d’anime</button>
+    <div id="rmlist"></div>
+    <div class="note">Le salon général (Otaku Niger) est unique : tu peux le modifier mais pas le supprimer. Supprimer un salon efface aussi ses messages, séances et sondages.</div>
+  </section>
+
+  <!-- Jeux -->
+  <section id="p-games" hidden>
+    <button class="btn main newb" id="gnew">＋ Nouveau jeu</button>
+    <div id="gmlist"></div>
+    <div class="note">Les jeux publiés apparaissent dans « VYRO Games » de l’appli, à côté de VYRO World. Un jeu = une page web (https) qui s’ouvre en plein écran dans l’appli. Seuls les administrateurs peuvent en ajouter.</div>
+  </section>
+
+  <!-- Annonces -->
+  <section id="p-ann" hidden>
+    <button class="btn main newb" id="anew">＋ Nouvelle annonce</button>
+    <div id="anlist"></div>
+    <div class="note">Une annonce active s’affiche en haut de l’accueil de tous les utilisateurs (ils peuvent la fermer).</div>
   </section>
 
   <!-- Contenu -->
@@ -198,9 +244,12 @@ body.lock #login{display:grid}body.lock #app,body.lock nav,body.lock #set,body.l
 
 
 <nav><div id="nav">
-  <button data-p="dash" class="on"><svg class="i"><use href="#home"/></svg>Tableau de bord</button>
+  <button data-p="dash" class="on"><svg class="i"><use href="#home"/></svg>Accueil</button>
   <button data-p="users"><svg class="i"><use href="#users"/></svg>Utilisateurs</button>
   <button data-p="content"><svg class="i"><use href="#grid"/></svg>Contenu</button>
+  <button data-p="rooms"><svg class="i"><use href="#chat"/></svg>Salons</button>
+  <button data-p="games"><svg class="i"><use href="#grid"/></svg>Jeux</button>
+  <button data-p="ann"><svg class="i"><use href="#bell"/></svg>Annonces</button>
 </div></nav>
 
 <!-- Paramètres -->
@@ -243,9 +292,9 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 function go(p){
   page=p;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  ['dash','users','content'].forEach(x=>$('p-'+x).hidden=x!==p);
+  ['dash','users','content','rooms','games','ann'].forEach(x=>$('p-'+x).hidden=x!==p);
   scrollTo(0,0);
-  if(p==='dash'){renderDash();loadStats()}if(p==='users'){renderUsers();loadUsers()}if(p==='content'){setType(type);loadBanners()}
+  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='ann')loadAnn();
 }
 $('gbtn').onclick=()=>{$('acct').textContent='Connecté : '+(admin&&admin.email||'');say('smsg','');$('set').hidden=false};
 $('sback').onclick=()=>{$('set').hidden=true};
@@ -253,7 +302,10 @@ function emsg(e){const m=String(e&&e.message||e||'');
   if(/not_admin/.test(m))return 'Ce compte n’a pas les droits administrateur.';
   if(/img_required/.test(m))return 'Image manquante.';
   if(/bad_price/.test(m))return 'Prix invalide.';
-  if(/bad_name/.test(m))return 'Nom invalide (1 à 40 caractères).';
+  if(/bad_name/.test(m))return 'Nom invalide (2 à 40 caractères).';
+  if(/bad_url/.test(m))return 'Adresse invalide : elle doit commencer par https://';
+  if(/bad_title/.test(m))return 'Titre invalide (2 à 80 caractères).';
+  if(/general/i.test(m))return 'Le salon général ne peut pas être supprimé.';
   if(/Failed to fetch|NetworkError|network/i.test(m))return 'Pas de connexion à internet.';
   if(/exceeded|too large|size/i.test(m))return 'Image trop lourde (2 Mo maximum).';
   return 'Erreur : '+m}
@@ -458,6 +510,184 @@ async function boot(){
   const {data}=await sb.auth.getSession();
   if(data&&data.session)await enterAdmin(data.session);else lock(true,'');
 }
+
+/* ---------- Stats détaillées ---------- */
+let ex=null;
+async function loadExtra(){
+  const {data,error}=await sb.rpc('vyro_admin_stats_extra');
+  if(error||!data){$('extra').innerHTML='';return}
+  ex=data;rbadge(Number(data.reports)||0);
+  const rank=(arr,key,lab)=>{const m=Math.max.apply(null,arr.map(x=>Number(x[key])||0))||1;
+    return arr.length?arr.map(x=>'<div class="rk"><span class="nm">'+esc((x.emoji?x.emoji+' ':'')+x.name)+'</span><span class="tr"><i style="width:'+Math.max(4,(Number(x[key])||0)/m*100)+'%"></i></span><span class="v">'+num(x[key]||0)+'</span></div>').join(''):'<div class="note">Rien pour l’instant.</div>'};
+  $('extra').innerHTML='<h2>Salons les plus peuplés</h2><div class="card">'+rank(data.rooms||[],'members')+'</div>'+
+   '<h2>Bandeaux les plus possédés</h2><div class="card">'+rank(data.banners||[],'owners')+'</div>'+
+   '<h2>Signalements</h2><div class="card" id="rgo" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span>'+(Number(data.reports)?'<b>'+num(data.reports)+'</b> à traiter':'Aucun signalement 🎉')+'</span><span class="mut">Voir ›</span></div>';
+  $('rgo').onclick=()=>{go('users');showU('r')};
+}
+function rbadge(n){const b=$('rbdg');b.textContent=n;b.hidden=!n}
+
+/* ---------- Signalements ---------- */
+let usub='u',reps=[];
+function showU(k){usub=k;document.querySelectorAll('#usg button').forEach(b=>b.classList.toggle('on',b.dataset.u===k));$('uwrap').hidden=k!=='u';$('rlist').hidden=k!=='r'}
+$('usg').onclick=e=>{const b=e.target.closest('button');if(b)showU(b.dataset.u)};
+async function loadReports(){
+  const {data,error}=await sb.rpc('vyro_admin_reports',{p_limit:100});
+  if(error){$('rlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
+  reps=data||[];rbadge(reps.length);renderReports();
+}
+const TT={user:'Utilisateur',message:'Message',video:'Vidéo',room:'Salon',comment:'Commentaire'};
+function renderReports(){
+  const dt=d=>new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  $('rlist').innerHTML=reps.length?reps.map(r=>'<div class="card rrow"><div class="em">🚩</div><div class="sp"><b>'+esc(r.target_name||r.target_id||'?')+'</b><span class="tag o">'+esc(TT[r.target_type]||r.target_type||'?')+'</span><small>Motif : '+esc(r.reason||'—')+'</small><small>Par '+esc(r.reporter_name||'?')+' · '+dt(r.created_at)+'</small><div class="a"><button class="btn sm" data-rd="'+esc(r.id)+'">✓ Traité</button></div></div></div>').join(''):'<div class="note" style="text-align:center">Aucun signalement 🎉</div>';
+}
+$('rlist').onclick=async e=>{const b=e.target.closest('[data-rd]');if(!b)return;b.disabled=true;
+  const {error}=await sb.rpc('vyro_admin_report_delete',{p_id:b.dataset.rd});
+  if(error){alert(emsg(error));b.disabled=false;return}
+  reps=reps.filter(r=>r.id!==b.dataset.rd);rbadge(reps.length);renderReports()};
+
+/* ---------- Salons ---------- */
+let rms=[];
+async function loadRooms(){
+  const {data,error}=await sb.rpc('vyro_admin_rooms');
+  if(error){$('rmlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
+  rms=data||[];renderRooms();
+}
+function renderRooms(){
+  $('rmlist').innerHTML=rms.length?rms.map(r=>'<div class="card rrow"><div class="em">'+(r.avatar_url?'<img src="'+esc(r.avatar_url)+'" alt="">':esc(r.emoji||'🎬'))+'</div><div class="sp"><b>'+esc(r.name)+'</b>'+
+   '<span class="tag '+(r.category==='general'?'g':'')+'">'+(r.category==='general'?'Général':'Anime')+'</span><span class="tag">'+(r.is_public?'Public':'Privé')+'</span>'+(r.watching?'<span class="tag r">● Séance en cours</span>':'')+
+   '<small>'+num(r.members||0)+' membre'+(r.members>1?'s':'')+(r.descr?' · '+esc(r.descr):'')+'</small>'+
+   '<div class="a"><button class="btn sm" data-re="'+esc(r.id)+'">Modifier</button>'+(r.category==='general'?'':'<button class="btn sm del" data-rx="'+esc(r.id)+'">Supprimer</button>')+'</div></div></div>').join(''):'<div class="note" style="text-align:center">Aucun salon.</div>';
+}
+function roomForm(r){
+  const nw=!r;r=r||{name:'',descr:'',emoji:'🎬',is_public:true};
+  modal('<div class="pvt">'+(nw?'Nouveau salon d’anime':'Modifier le salon')+'</div>'+
+   '<label for="rfE">Icône (emoji)</label><input type="text" id="rfE" maxlength="4" value="'+esc(r.emoji||'🎬')+'">'+
+   '<label for="rfN">Nom (le titre de l’anime)</label><input type="text" id="rfN" maxlength="40" value="'+esc(r.name)+'">'+
+   '<label>Photo et bandeau du salon</label><div class="pimg"><div class="pbn" id="pvB">'+(r.banner_url?'<img src="'+esc(r.banner_url)+'" alt="">':'Bandeau')+'</div><div class="ppa" id="pvA">'+(r.avatar_url?'<img src="'+esc(r.avatar_url)+'" alt="">':'📷')+'</div></div>'+
+   '<div class="pbt"><button class="btn sm" type="button" id="pbA">📷 Photo</button><button class="btn sm" type="button" id="pbB">🖼️ Bandeau</button><button class="btn sm" type="button" id="pbX">✕ Retirer</button></div><input type="file" id="pfA" accept="image/*" hidden><input type="file" id="pfB" accept="image/*" hidden>'+
+   '<label for="rfD">Description (140 caractères max)</label><textarea id="rfD" maxlength="140">'+esc(r.descr||'')+'</textarea>'+
+   '<label class="chk"><input type="checkbox" id="rfP"'+(r.is_public?' checked':'')+'> Salon public (visible dans « Découvrir »)</label>'+
+   '<div class="r2b"><button class="btn" id="rfC" type="button">Annuler</button><button class="btn main" id="rfS" type="button">Enregistrer</button></div><div class="msg" id="rfM" role="status"></div>');
+  $('rfC').onclick=()=>{$('mdl').hidden=true};
+  const im={av:r.avatar_url||null,bn:r.banner_url||null,fa:null,fb:null};
+  const pick=(inp,box,key,fk)=>{const f=inp.files&&inp.files[0];if(!f)return;im[fk]=f;im[key]=null;box.innerHTML='<img alt="" src="'+URL.createObjectURL(f)+'">'};
+  $('pbA').onclick=()=>$('pfA').click();$('pbB').onclick=()=>$('pfB').click();
+  $('pfA').onchange=e=>pick(e.target,$('pvA'),'av','fa');$('pfB').onchange=e=>pick(e.target,$('pvB'),'bn','fb');
+  $('pbX').onclick=()=>{im.av=im.bn=null;im.fa=im.fb=null;$('pvA').textContent='📷';$('pvB').textContent='Bandeau'};
+  const fit=(file,w,h)=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),I=new Image();I.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const k=Math.max(w/I.width,h/I.height),dw=I.width*k,dh=I.height*k;x.fillStyle='#111';x.fillRect(0,0,w,h);x.drawImage(I,(w-dw)/2,(h-dh)/2,dw,dh);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('blob')),'image/jpeg',.85)};I.onerror=()=>ko(new Error('img'));I.src=u});
+  const upl=async(file,kind)=>{const b=await fit(file,kind==='av'?320:1260,kind==='av'?320:540);const path='rooms/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'-'+kind+'.jpg';const {error}=await sb.storage.from('vyro-banners').upload(path,b,{contentType:'image/jpeg',upsert:false});if(error)throw error;return sb.storage.from('vyro-banners').getPublicUrl(path).data.publicUrl};
+  $('rfS').onclick=async()=>{const n=$('rfN').value.trim();if(n.length<2){say('rfM','Nom trop court.',1);return}
+    $('rfS').disabled=true;say('rfM','Enregistrement…');
+    let av=im.av,bn=im.bn;
+    try{if(im.fa)av=await upl(im.fa,'av');if(im.fb)bn=await upl(im.fb,'bn')}catch(e){say('rfM','Image non envoyée : '+emsg(e),1);$('rfS').disabled=false;return}
+    const {error}=await sb.rpc('vyro_admin_room_save',{p_id:nw?null:r.id,p_name:n,p_desc:$('rfD').value.trim(),p_emoji:$('rfE').value.trim(),p_public:$('rfP').checked,p_avatar:av,p_banner:bn});
+    if(error){say('rfM',emsg(error),1);$('rfS').disabled=false;return}
+    $('mdl').hidden=true;loadRooms()};
+}
+$('rnew').onclick=()=>roomForm(null);
+$('rmlist').onclick=async e=>{
+  const be=e.target.closest('[data-re]'),bx=e.target.closest('[data-rx]');
+  if(be){roomForm(rms.find(r=>r.id===be.dataset.re));return}
+  if(bx){const r=rms.find(z=>z.id===bx.dataset.rx);if(!r||!confirm('Supprimer le salon « '+r.name+' » ? Ses messages, séances et sondages seront effacés pour tout le monde.'))return;
+    bx.disabled=true;const {error}=await sb.rpc('vyro_admin_room_delete',{p_id:r.id});
+    if(error){alert(emsg(error));bx.disabled=false;return}loadRooms()}};
+
+/* ---------- Jeux ---------- */
+let gms=[];
+async function loadGames(){
+  const {data,error}=await sb.rpc('vyro_admin_games');
+  if(error){$('gmlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
+  gms=data||[];renderGames();
+}
+function renderGames(){
+  $('gmlist').innerHTML=gms.length?gms.map(g=>'<div class="card rrow'+(g.published?'':' off')+'"><div class="em">'+(g.cover_url?'<img src="'+esc(g.cover_url)+'" alt="">':'🎮')+'</div><div class="sp"><b>'+esc(g.name)+'</b>'+
+   '<span class="tag '+(g.published?'g':'')+'">'+(g.published?'Publié':'Masqué')+'</span>'+(g.tag?'<span class="tag">'+esc(g.tag)+'</span>':'')+'<span class="tag">'+(g.orient==='paysage'?'Paysage':'Portrait')+'</span>'+
+   (g.descr?'<small>'+esc(g.descr)+'</small>':'')+'<small>'+esc(g.play_url)+'</small>'+
+   '<div class="a"><button class="btn sm" data-ge="'+esc(g.id)+'">Modifier</button><button class="btn sm" data-gt="'+esc(g.id)+'">'+(g.published?'Masquer':'Publier')+'</button><button class="btn sm del" data-gx="'+esc(g.id)+'">Supprimer</button></div></div></div>').join(''):'<div class="note" style="text-align:center">Aucun jeu pour l’instant. Appuie sur « Nouveau jeu ».</div>';
+}
+function gameForm(g){
+  const nw=!g;g=g||{name:'',descr:'',tag:'',cover_url:'',play_url:'',orient:'portrait',published:true,sort:gms.length+1};
+  modal('<div class="pvt">'+(nw?'Nouveau jeu':'Modifier le jeu')+'</div>'+
+   '<label for="gfN">Nom du jeu</label><input type="text" id="gfN" maxlength="40" value="'+esc(g.name)+'">'+
+   '<label>Image du jeu (carrée, recommandée)</label><div class="pimg"><div class="ppa" id="gvC" style="width:92px;height:92px;border-radius:16px">'+(g.cover_url?'<img src="'+esc(g.cover_url)+'" alt="">':'🎮')+'</div></div>'+
+   '<div class="pbt"><button class="btn sm" type="button" id="gbC">📷 Choisir une image</button><button class="btn sm" type="button" id="gbX">✕ Retirer</button></div><input type="file" id="gfC" accept="image/*" hidden>'+
+   '<label for="gfT">Genre (ex : Course, Aventure)</label><input type="text" id="gfT" maxlength="30" value="'+esc(g.tag||'')+'">'+
+   '<label for="gfD">Description (200 caractères max)</label><textarea id="gfD" maxlength="200">'+esc(g.descr||'')+'</textarea>'+
+   '<label for="gfU">Adresse du jeu (https://…)</label><input type="url" id="gfU" inputmode="url" placeholder="https://mon-jeu.github.io/" autocomplete="off" value="'+esc(g.play_url||'')+'">'+
+   '<label for="gfO">Orientation</label><select id="gfO"><option value="portrait"'+(g.orient==='portrait'?' selected':'')+'>Portrait (téléphone debout)</option><option value="paysage"'+(g.orient==='paysage'?' selected':'')+'>Paysage (téléphone couché)</option></select>'+
+   '<label for="gfS">Ordre d’affichage (petit = premier)</label><input type="number" id="gfS" inputmode="numeric" value="'+(g.sort||0)+'">'+
+   '<label class="chk"><input type="checkbox" id="gfP"'+(g.published?' checked':'')+'> Publié (visible dans l’appli)</label>'+
+   '<div class="r2b"><button class="btn" id="gfX" type="button">Annuler</button><button class="btn main" id="gfS2" type="button">Enregistrer</button></div><div class="msg" id="gfM" role="status"></div>');
+  $('gfX').onclick=()=>{$('mdl').hidden=true};
+  const st={url:g.cover_url||null,file:null};
+  $('gbC').onclick=()=>$('gfC').click();
+  $('gfC').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;st.file=f;st.url=null;$('gvC').innerHTML='<img alt="" src="'+URL.createObjectURL(f)+'">'};
+  $('gbX').onclick=()=>{st.file=null;st.url=null;$('gvC').textContent='🎮'};
+  const fit=(file,w,h)=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),I=new Image();I.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const k=Math.max(w/I.width,h/I.height),dw=I.width*k,dh=I.height*k;x.drawImage(I,(w-dw)/2,(h-dh)/2,dw,dh);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('blob')),'image/jpeg',.85)};I.onerror=()=>ko(new Error('image'));I.src=u});
+  $('gfS2').onclick=async()=>{
+    const n=$('gfN').value.trim();let u=$('gfU').value.trim();
+    if(n.length<2){say('gfM','Nom trop court.',1);return}
+    if(u&&!/^https?:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:\/\//i,'https://');
+    if(!/^https:\/\/[^ ]+$/.test(u)){say('gfM','Adresse du jeu invalide (https://…).',1);return}
+    $('gfS2').disabled=true;say('gfM','Enregistrement…');
+    let cover=st.url;
+    try{if(st.file){const b=await fit(st.file,640,640);const path='games/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.jpg';const {error}=await sb.storage.from('vyro-banners').upload(path,b,{contentType:'image/jpeg',upsert:false});if(error)throw error;cover=sb.storage.from('vyro-banners').getPublicUrl(path).data.publicUrl}}
+    catch(e){say('gfM','Image non envoyée : '+emsg(e),1);$('gfS2').disabled=false;return}
+    const {error}=await sb.rpc('vyro_admin_game_save',{p_id:nw?null:g.id,p_name:n,p_descr:$('gfD').value.trim(),p_tag:$('gfT').value.trim(),p_cover:cover||'',p_url:u,p_orient:$('gfO').value,p_pub:$('gfP').checked,p_sort:parseInt($('gfS').value,10)||0});
+    if(error){say('gfM',emsg(error),1);$('gfS2').disabled=false;return}
+    $('mdl').hidden=true;loadGames()};
+}
+$('gnew').onclick=()=>gameForm(null);
+$('gmlist').onclick=async e=>{
+  const be=e.target.closest('[data-ge]'),bt=e.target.closest('[data-gt]'),bx=e.target.closest('[data-gx]');
+  if(be){gameForm(gms.find(x=>x.id===be.dataset.ge));return}
+  if(bt){const g=gms.find(x=>x.id===bt.dataset.gt);bt.disabled=true;
+    const {error}=await sb.rpc('vyro_admin_game_save',{p_id:g.id,p_name:g.name,p_descr:g.descr||'',p_tag:g.tag||'',p_cover:g.cover_url||'',p_url:g.play_url,p_orient:g.orient,p_pub:!g.published,p_sort:g.sort});
+    if(error){alert(emsg(error));bt.disabled=false;return}loadGames();return}
+  if(bx){const g=gms.find(x=>x.id===bx.dataset.gx);if(!g||!confirm('Supprimer le jeu « '+g.name+' » ?'))return;
+    bx.disabled=true;const {error}=await sb.rpc('vyro_admin_game_delete',{p_id:g.id});
+    if(error){alert(emsg(error));bx.disabled=false;return}loadGames()}};
+
+/* ---------- Annonces ---------- */
+let ans=[];
+async function loadAnn(){
+  const {data,error}=await sb.rpc('vyro_admin_announcements');
+  if(error){$('anlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
+  ans=data||[];renderAnn();
+}
+function renderAnn(){
+  const now=Date.now(),dt=d=>new Date(d).toLocaleDateString('fr-FR');
+  $('anlist').innerHTML=ans.length?ans.map(a=>{const exp=a.expires_at&&new Date(a.expires_at)<now,live=a.active&&!exp;
+   return '<div class="card rrow'+(live?'':' off')+'"><div class="em">📣</div><div class="sp"><b>'+esc(a.title)+'</b>'+
+   '<span class="tag '+(live?'g':'')+'">'+(exp?'Expirée':a.active?'Active':'Désactivée')+'</span>'+(a.expires_at&&!exp?'<span class="tag">jusqu’au '+dt(a.expires_at)+'</span>':'')+
+   (a.body?'<small>'+esc(a.body)+'</small>':'')+'<small>Créée le '+dt(a.created_at)+'</small>'+
+   '<div class="a"><button class="btn sm" data-ae="'+esc(a.id)+'">Modifier</button><button class="btn sm" data-at="'+esc(a.id)+'">'+(a.active?'Désactiver':'Activer')+'</button><button class="btn sm del" data-ax="'+esc(a.id)+'">Supprimer</button></div></div></div>'}).join(''):'<div class="note" style="text-align:center">Aucune annonce.</div>';
+}
+function annForm(a){
+  const nw=!a;a=a||{title:'',body:''};
+  modal('<div class="pvt">'+(nw?'Nouvelle annonce':'Modifier l’annonce')+'</div>'+
+   '<label for="afT">Titre (80 caractères max)</label><input type="text" id="afT" maxlength="80" value="'+esc(a.title)+'">'+
+   '<label for="afB">Message (300 caractères max)</label><textarea id="afB" maxlength="300">'+esc(a.body||'')+'</textarea>'+
+   (nw?'<label for="afD">Durée d’affichage (jours) — 0 = jusqu’à désactivation</label><input type="number" id="afD" min="0" max="365" value="7" inputmode="numeric">':'')+
+   '<div class="r2b"><button class="btn" id="afC" type="button">Annuler</button><button class="btn main" id="afS" type="button">'+(nw?'Publier':'Enregistrer')+'</button></div><div class="msg" id="afM" role="status"></div>');
+  $('afC').onclick=()=>{$('mdl').hidden=true};
+  $('afS').onclick=async()=>{const t=$('afT').value.trim();if(t.length<2){say('afM','Titre trop court.',1);return}
+    $('afS').disabled=true;say('afM','Enregistrement…');
+    const {error}=await sb.rpc('vyro_admin_announce_save',{p_id:nw?null:a.id,p_title:t,p_body:$('afB').value.trim(),p_active:nw?true:a.active,p_days:nw?Math.max(0,parseInt($('afD').value,10)||0):0});
+    if(error){say('afM',emsg(error),1);$('afS').disabled=false;return}
+    $('mdl').hidden=true;loadAnn()};
+}
+$('anew').onclick=()=>annForm(null);
+$('anlist').onclick=async e=>{
+  const be=e.target.closest('[data-ae]'),bt=e.target.closest('[data-at]'),bx=e.target.closest('[data-ax]');
+  if(be){annForm(ans.find(x=>x.id===be.dataset.ae));return}
+  if(bt){const a=ans.find(x=>x.id===bt.dataset.at);bt.disabled=true;
+    const {error}=await sb.rpc('vyro_admin_announce_save',{p_id:a.id,p_title:a.title,p_body:a.body||'',p_active:!a.active,p_days:0});
+    if(error){alert(emsg(error));bt.disabled=false;return}loadAnn();return}
+  if(bx){const a=ans.find(x=>x.id===bx.dataset.ax);if(!a||!confirm('Supprimer l’annonce « '+a.title+' » ?'))return;
+    bx.disabled=true;const {error}=await sb.rpc('vyro_admin_announce_delete',{p_id:a.id});
+    if(error){alert(emsg(error));bx.disabled=false;return}loadAnn()}};
+
 $('hmHost').innerHTML=homeMock('');$('rwHost').innerHTML=rowMock('');
 boot();
 </script>
