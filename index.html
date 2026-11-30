@@ -44,6 +44,7 @@ h2{font-size:1.45rem;font-weight:700;margin:26px 0 12px}
 label{display:block;color:var(--mut);font-size:.82rem;margin:10px 0 4px}
 input[type=text],input[type=number],input[type=search],input[type=email],input[type=password]{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit}
 input[type=range]{width:100%;accent-color:var(--mag)}
+select{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit}
 :focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{background:#150a2c;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
@@ -192,7 +193,7 @@ nav button{font-size:.6rem}
 
   <!-- Salons -->
   <section id="p-rooms" hidden>
-    <button class="btn main newb" id="rnew">＋ Nouveau salon d’anime</button>
+    <button class="btn main newb" id="rnew">＋ Nouveau salon (anime ou film)</button>
     <div id="rmlist"></div>
     <div class="note">Le salon général (Otaku Niger) est unique : tu peux le modifier mais pas le supprimer. Supprimer un salon efface aussi ses messages, séances et sondages.</div>
   </section>
@@ -568,23 +569,29 @@ let rms=[];
 async function loadRooms(){
   const {data,error}=await sb.rpc('vyro_admin_rooms');
   if(error){$('rmlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
-  rms=data||[];renderRooms();
+  rms=data||[];
+  try{const pr=await sb.rpc('vyro_rooms_prices');const pm={};if(!pr.error&&Array.isArray(pr.data))pr.data.forEach(x=>pm[x.id]=+x.price);rms.forEach(r=>r.price=pm[r.id]||0)}catch(e){}
+  try{const mt=await sb.rpc('vyro_rooms_meta');const mm={};if(!mt.error&&Array.isArray(mt.data))mt.data.forEach(x=>mm[x.id]=x);rms.forEach(r=>{const m=mm[r.id]||{};r.kind=m.kind||'anime';r.new_flag=m.new_flag==null?null:m.new_flag})}catch(e){}
+  renderRooms();
 }
 function renderRooms(){
   $('rmlist').innerHTML=rms.length?rms.map(r=>'<div class="card rrow"><div class="em">'+(r.avatar_url?'<img src="'+esc(r.avatar_url)+'" alt="">':esc(r.emoji||'🎬'))+'</div><div class="sp"><b>'+esc(r.name)+'</b>'+
-   '<span class="tag '+(r.category==='general'?'g':'')+'">'+(r.category==='general'?'Général':'Anime')+'</span><span class="tag">'+(r.is_public?'Public':'Privé')+'</span>'+(r.watching?'<span class="tag r">● Séance en cours</span>':'')+
+   '<span class="tag '+(r.category==='general'?'g':'')+'">'+(r.category==='general'?'Général':'Anime')+'</span><span class="tag">'+(r.is_public?'Public':'Privé')+'</span>'+(r.watching?'<span class="tag r">● Séance en cours</span>':'')+(r.price>0?'<span class="tag">💎 '+num(r.price)+' B / 30 j</span>':'')+(r.category==='general'?'':'<span class="tag">'+(r.kind==='film'?'Film':'Anime')+'</span>')+(r.new_flag===true?'<span class="tag r">Nouveau (forcé)</span>':r.new_flag===false?'<span class="tag">Nouveau retiré</span>':'')+
    '<small>'+num(r.members||0)+' membre'+(r.members>1?'s':'')+(r.descr?' · '+esc(r.descr):'')+'</small>'+
    '<div class="a"><button class="btn sm" data-re="'+esc(r.id)+'">Modifier</button>'+(r.category==='general'?'':'<button class="btn sm del" data-rx="'+esc(r.id)+'">Supprimer</button>')+'</div></div></div>').join(''):'<div class="note" style="text-align:center">Aucun salon.</div>';
 }
 function roomForm(r){
   const nw=!r;r=r||{name:'',descr:'',emoji:'🎬',is_public:true};
-  modal('<div class="pvt">'+(nw?'Nouveau salon d’anime':'Modifier le salon')+'</div>'+
+  modal('<div class="pvt">'+(nw?'Nouveau salon (anime ou film)':'Modifier le salon')+'</div>'+
    '<label for="rfE">Icône (emoji)</label><input type="text" id="rfE" maxlength="4" value="'+esc(r.emoji||'🎬')+'">'+
    '<label for="rfN">Nom (le titre de l’anime)</label><input type="text" id="rfN" maxlength="40" value="'+esc(r.name)+'">'+
    '<label>Photo et bandeau du salon</label><div class="pimg"><div class="pbn" id="pvB">'+(r.banner_url?'<img src="'+esc(r.banner_url)+'" alt="">':'Bandeau')+'</div><div class="ppa" id="pvA">'+(r.avatar_url?'<img src="'+esc(r.avatar_url)+'" alt="">':'📷')+'</div></div>'+
    '<div class="pbt"><button class="btn sm" type="button" id="pbA">📷 Photo</button><button class="btn sm" type="button" id="pbB">🖼️ Bandeau</button><button class="btn sm" type="button" id="pbX">✕ Retirer</button></div><input type="file" id="pfA" accept="image/*" hidden><input type="file" id="pfB" accept="image/*" hidden>'+
    '<label for="rfD">Description (140 caractères max)</label><textarea id="rfD" maxlength="140">'+esc(r.descr||'')+'</textarea>'+
    '<label class="chk"><input type="checkbox" id="rfP"'+(r.is_public?' checked':'')+'> Salon public (visible dans « Découvrir »)</label>'+
+   (r.category==='general'?'':'<label for="rfK">Rubrique dans Salons</label><select id="rfK"><option value="anime"'+(r.kind!=='film'?' selected':'')+'>Animes</option><option value="film"'+(r.kind==='film'?' selected':'')+'>Films</option></select>'+
+   '<label for="rfW">Badge « Nouveau »</label><select id="rfW"><option value="auto"'+(r.new_flag==null?' selected':'')+'>Automatique (7 jours après la création)</option><option value="on"'+(r.new_flag===true?' selected':'')+'>Mettre dans Nouveau (jusqu’à ce que je le retire)</option><option value="off"'+(r.new_flag===false?' selected':'')+'>Retirer de Nouveau</option></select>')+
+   (r.category==='general'?'':'<label for="rfPr">💎 Prix en BeeCoins pour 30 jours (0 = salon gratuit)</label><input type="number" id="rfPr" min="0" max="100000" step="10" inputmode="numeric" value="'+(+r.price||0)+'">')+
    '<div class="r2b"><button class="btn" id="rfC" type="button">Annuler</button><button class="btn main" id="rfS" type="button">Enregistrer</button></div><div class="msg" id="rfM" role="status"></div>');
   $('rfC').onclick=()=>{$('mdl').hidden=true};
   const im={av:r.avatar_url||null,bn:r.banner_url||null,fa:null,fb:null};
@@ -598,8 +605,13 @@ function roomForm(r){
     $('rfS').disabled=true;say('rfM','Enregistrement…');
     let av=im.av,bn=im.bn;
     try{if(im.fa)av=await upl(im.fa,'av');if(im.fb)bn=await upl(im.fb,'bn')}catch(e){say('rfM','Image non envoyée : '+emsg(e),1);$('rfS').disabled=false;return}
-    const {error}=await sb.rpc('vyro_admin_room_save',{p_id:nw?null:r.id,p_name:n,p_desc:$('rfD').value.trim(),p_emoji:$('rfE').value.trim(),p_public:$('rfP').checked,p_avatar:av,p_banner:bn});
+    const {data:sid,error}=await sb.rpc('vyro_admin_room_save',{p_id:nw?null:r.id,p_name:n,p_desc:$('rfD').value.trim(),p_emoji:$('rfE').value.trim(),p_public:$('rfP').checked,p_avatar:av,p_banner:bn});
     if(error){say('rfM',emsg(error),1);$('rfS').disabled=false;return}
+    const pe=$('rfPr');
+    if(pe){const pv=Math.max(0,Math.min(100000,parseInt(pe.value,10)||0));
+      if(pv!==(+r.price||0)||nw){const pr=await sb.rpc('vyro_admin_room_price',{p_id:nw?sid:r.id,p_price:pv});if(pr.error){say('rfM','Salon enregistré mais prix refusé : '+emsg(pr.error),1);$('rfS').disabled=false;loadRooms();return}}}
+    const ke=$('rfK'),we=$('rfW');
+    if(ke&&we){const mt=await sb.rpc('vyro_admin_room_meta',{p_id:nw?sid:r.id,p_kind:ke.value,p_new:we.value});if(mt.error){say('rfM','Salon enregistré mais rubrique refusée : '+emsg(mt.error),1);$('rfS').disabled=false;loadRooms();return}}
     $('mdl').hidden=true;loadRooms()};
 }
 $('rnew').onclick=()=>roomForm(null);
