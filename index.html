@@ -134,6 +134,8 @@ body.lock #login{display:grid}body.lock #app,body.lock nav,body.lock #set,body.l
 .rrow{display:flex;gap:12px;padding:12px;margin-bottom:10px;align-items:flex-start}
 .rrow .em img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .pimg{position:relative;height:150px;margin:6px 0 10px}.pbn{height:120px;border-radius:14px;overflow:hidden;background:#150a2c;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut)}.pbn img{width:100%;height:100%;object-fit:cover}
+.pcv{width:120px;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:#150a2c;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);margin:6px 0 10px}.pcv img{width:100%;height:100%;object-fit:cover}
+select{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit}
 .ppa{position:absolute;left:14px;bottom:0;width:64px;height:64px;border-radius:50%;overflow:hidden;background:#241448;border:3px solid #120a25;display:grid;place-items:center;font-size:1.4rem}.ppa img{width:100%;height:100%;object-fit:cover}
 .pbt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .rrow .em{width:46px;height:46px;border-radius:14px;overflow:hidden;background:#150a2c;border:1px solid var(--line);display:grid;place-items:center;font-size:1.6rem;flex:none}
@@ -571,7 +573,7 @@ async function loadRooms(){
   if(error){$('rmlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
   rms=data||[];
   try{const pr=await sb.rpc('vyro_rooms_prices');const pm={};if(!pr.error&&Array.isArray(pr.data))pr.data.forEach(x=>pm[x.id]=+x.price);rms.forEach(r=>r.price=pm[r.id]||0)}catch(e){}
-  try{const mt=await sb.rpc('vyro_rooms_meta');const mm={};if(!mt.error&&Array.isArray(mt.data))mt.data.forEach(x=>mm[x.id]=x);rms.forEach(r=>{const m=mm[r.id]||{};r.kind=m.kind||'anime';r.new_flag=m.new_flag==null?null:m.new_flag})}catch(e){}
+  try{let mt=await sb.rpc('vyro_rooms_meta2');if(mt.error)mt=await sb.rpc('vyro_rooms_meta');const mm={};if(!mt.error&&Array.isArray(mt.data))mt.data.forEach(x=>mm[x.id]=x);rms.forEach(r=>{const m=mm[r.id]||{};r.kind=m.kind||'anime';r.new_flag=m.new_flag==null?null:m.new_flag;r.cover_url=m.cover_url||null})}catch(e){}
   renderRooms();
 }
 function renderRooms(){
@@ -587,31 +589,34 @@ function roomForm(r){
    '<label for="rfN">Nom (le titre de l’anime)</label><input type="text" id="rfN" maxlength="40" value="'+esc(r.name)+'">'+
    '<label>Photo et bandeau du salon</label><div class="pimg"><div class="pbn" id="pvB">'+(r.banner_url?'<img src="'+esc(r.banner_url)+'" alt="">':'Bandeau')+'</div><div class="ppa" id="pvA">'+(r.avatar_url?'<img src="'+esc(r.avatar_url)+'" alt="">':'📷')+'</div></div>'+
    '<div class="pbt"><button class="btn sm" type="button" id="pbA">📷 Photo</button><button class="btn sm" type="button" id="pbB">🖼️ Bandeau</button><button class="btn sm" type="button" id="pbX">✕ Retirer</button></div><input type="file" id="pfA" accept="image/*" hidden><input type="file" id="pfB" accept="image/*" hidden>'+
+   '<label>Photo de couverture (l’affiche qui apparaît dans Salons — image verticale conseillée)</label><div class="pcv" id="pvC">'+(r.cover_url?'<img src="'+esc(r.cover_url)+'" alt="">':'<span>Couverture</span>')+'</div>'+
+   '<div class="pbt"><button class="btn sm" type="button" id="pbC">🖼️ Couverture</button><button class="btn sm" type="button" id="pbCX">✕ Retirer</button></div><input type="file" id="pfC" accept="image/*" hidden>'+
    '<label for="rfD">Description (140 caractères max)</label><textarea id="rfD" maxlength="140">'+esc(r.descr||'')+'</textarea>'+
    '<label class="chk"><input type="checkbox" id="rfP"'+(r.is_public?' checked':'')+'> Salon public (visible dans « Découvrir »)</label>'+
    (r.category==='general'?'':'<label for="rfK">Rubrique dans Salons</label><select id="rfK"><option value="anime"'+(r.kind!=='film'?' selected':'')+'>Animes</option><option value="film"'+(r.kind==='film'?' selected':'')+'>Films</option></select>'+
-   '<label for="rfW">Badge « Nouveau »</label><select id="rfW"><option value="auto"'+(r.new_flag==null?' selected':'')+'>Automatique (7 jours après la création)</option><option value="on"'+(r.new_flag===true?' selected':'')+'>Mettre dans Nouveau (jusqu’à ce que je le retire)</option><option value="off"'+(r.new_flag===false?' selected':'')+'>Retirer de Nouveau</option></select>')+
+   '')+
    (r.category==='general'?'':'<label for="rfPr">💎 Prix en BeeCoins pour 30 jours (0 = salon gratuit)</label><input type="number" id="rfPr" min="0" max="100000" step="10" inputmode="numeric" value="'+(+r.price||0)+'">')+
    '<div class="r2b"><button class="btn" id="rfC" type="button">Annuler</button><button class="btn main" id="rfS" type="button">Enregistrer</button></div><div class="msg" id="rfM" role="status"></div>');
   $('rfC').onclick=()=>{$('mdl').hidden=true};
-  const im={av:r.avatar_url||null,bn:r.banner_url||null,fa:null,fb:null};
+  const im={av:r.avatar_url||null,bn:r.banner_url||null,cv:r.cover_url||null,fa:null,fb:null,fc:null};
   const pick=(inp,box,key,fk)=>{const f=inp.files&&inp.files[0];if(!f)return;im[fk]=f;im[key]=null;box.innerHTML='<img alt="" src="'+URL.createObjectURL(f)+'">'};
   $('pbA').onclick=()=>$('pfA').click();$('pbB').onclick=()=>$('pfB').click();
+  $('pbC').onclick=()=>$('pfC').click();$('pfC').onchange=e=>pick(e.target,$('pvC'),'cv','fc');$('pbCX').onclick=()=>{im.cv=null;im.fc=null;$('pvC').innerHTML='<span>Couverture</span>'};
   $('pfA').onchange=e=>pick(e.target,$('pvA'),'av','fa');$('pfB').onchange=e=>pick(e.target,$('pvB'),'bn','fb');
   $('pbX').onclick=()=>{im.av=im.bn=null;im.fa=im.fb=null;$('pvA').textContent='📷';$('pvB').textContent='Bandeau'};
   const fit=(file,w,h)=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),I=new Image();I.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const k=Math.max(w/I.width,h/I.height),dw=I.width*k,dh=I.height*k;x.fillStyle='#111';x.fillRect(0,0,w,h);x.drawImage(I,(w-dw)/2,(h-dh)/2,dw,dh);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('blob')),'image/jpeg',.85)};I.onerror=()=>ko(new Error('img'));I.src=u});
-  const upl=async(file,kind)=>{const b=await fit(file,kind==='av'?320:1260,kind==='av'?320:540);const path='rooms/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'-'+kind+'.jpg';const {error}=await sb.storage.from('vyro-banners').upload(path,b,{contentType:'image/jpeg',upsert:false});if(error)throw error;return sb.storage.from('vyro-banners').getPublicUrl(path).data.publicUrl};
+  const upl=async(file,kind)=>{const b=await fit(file,kind==='av'?320:kind==='cv'?600:1260,kind==='av'?320:kind==='cv'?900:540);const path='rooms/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'-'+kind+'.jpg';const {error}=await sb.storage.from('vyro-banners').upload(path,b,{contentType:'image/jpeg',upsert:false});if(error)throw error;return sb.storage.from('vyro-banners').getPublicUrl(path).data.publicUrl};
   $('rfS').onclick=async()=>{const n=$('rfN').value.trim();if(n.length<2){say('rfM','Nom trop court.',1);return}
     $('rfS').disabled=true;say('rfM','Enregistrement…');
-    let av=im.av,bn=im.bn;
-    try{if(im.fa)av=await upl(im.fa,'av');if(im.fb)bn=await upl(im.fb,'bn')}catch(e){say('rfM','Image non envoyée : '+emsg(e),1);$('rfS').disabled=false;return}
+    let av=im.av,bn=im.bn,cv=im.cv;
+    try{if(im.fa)av=await upl(im.fa,'av');if(im.fb)bn=await upl(im.fb,'bn');if(im.fc)cv=await upl(im.fc,'cv')}catch(e){say('rfM','Image non envoyée : '+emsg(e),1);$('rfS').disabled=false;return}
     const {data:sid,error}=await sb.rpc('vyro_admin_room_save',{p_id:nw?null:r.id,p_name:n,p_desc:$('rfD').value.trim(),p_emoji:$('rfE').value.trim(),p_public:$('rfP').checked,p_avatar:av,p_banner:bn});
     if(error){say('rfM',emsg(error),1);$('rfS').disabled=false;return}
     const pe=$('rfPr');
     if(pe){const pv=Math.max(0,Math.min(100000,parseInt(pe.value,10)||0));
       if(pv!==(+r.price||0)||nw){const pr=await sb.rpc('vyro_admin_room_price',{p_id:nw?sid:r.id,p_price:pv});if(pr.error){say('rfM','Salon enregistré mais prix refusé : '+emsg(pr.error),1);$('rfS').disabled=false;loadRooms();return}}}
-    const ke=$('rfK'),we=$('rfW');
-    if(ke&&we){const mt=await sb.rpc('vyro_admin_room_meta',{p_id:nw?sid:r.id,p_kind:ke.value,p_new:we.value});if(mt.error){say('rfM','Salon enregistré mais rubrique refusée : '+emsg(mt.error),1);$('rfS').disabled=false;loadRooms();return}}
+    const ke=$('rfK');
+    if(ke){const mt=await sb.rpc('vyro_admin_room_meta2',{p_id:nw?sid:r.id,p_kind:ke.value,p_new:'auto',p_cover:cv});if(mt.error){say('rfM','Salon enregistré mais rubrique refusée : '+emsg(mt.error),1);$('rfS').disabled=false;loadRooms();return}}
     $('mdl').hidden=true;loadRooms()};
 }
 $('rnew').onclick=()=>roomForm(null);
