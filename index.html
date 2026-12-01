@@ -149,6 +149,9 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--lin
 .rk .tr{flex:1;height:10px;border-radius:6px;background:#150a2c;overflow:hidden}.rk .tr i{display:block;height:100%;background:var(--mag);border-radius:6px}.rk .v{flex:0 0 auto;min-width:22px;text-align:right;font-weight:700}
 nav button{font-size:.6rem}
 .rrow.off .em,.rrow.off b{opacity:.5}
+.lab{display:block;font-weight:700;font-size:.85rem;margin:10px 2px 6px;color:#cbb8ff}
+input[type=number]{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit}
+#plist .card small{display:block;color:#b9a8e6;margin-top:4px}
 </style>
 </head>
 <body class="lock">
@@ -187,8 +190,9 @@ nav button{font-size:.6rem}
 
   <!-- Utilisateurs -->
   <section id="p-users" hidden>
-    <div class="sg" id="usg"><button data-u="u" class="on">Utilisateurs</button><button data-u="r">Signalements <span class="bdg" id="rbdg" hidden>0</span></button></div>
+    <div class="sg" id="usg"><button data-u="u" class="on">Utilisateurs</button><button data-u="r">Signalements <span class="bdg" id="rbdg" hidden>0</span></button><button data-u="p">Paiements <span class="bdg" id="pbdg" hidden>0</span></button></div>
     <div id="rlist" hidden></div>
+    <div id="plist" hidden></div>
     <div id="uwrap"><div class="search"><svg class="i"><use href="#search"/></svg><input type="search" id="uq" placeholder="Rechercher" maxlength="30" autocomplete="off" aria-label="Rechercher un utilisateur"></div>
     <div id="ulist"></div></div>
   </section>
@@ -315,7 +319,7 @@ function go(p){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   ['dash','users','content','rooms','games','media','ann'].forEach(x=>$('p-'+x).hidden=x!==p);
   scrollTo(0,0);
-  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='media')loadMediaTab();if(p==='ann')loadAnn();
+  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports();loadPay()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='media')loadMediaTab();if(p==='ann')loadAnn();
 }
 $('gbtn').onclick=()=>{$('acct').textContent='Connecté : '+(admin&&admin.email||'');say('smsg','');$('set').hidden=false};
 $('sback').onclick=()=>{$('set').hidden=true};
@@ -356,7 +360,7 @@ function renderDash(){
 function renderUsers(){
   const dt=d=>d?new Date(d).toLocaleDateString('fr-FR'):'';
   $('ulist').innerHTML=users.length?users.map(u=>{const n=u.display_name||u.username||'?';
-   return '<div class="card urow"><div class="av">'+esc(n[0].toUpperCase())+'</div><div class="sp"><b>'+esc(n)+(u.online?'<i class="dot2" title="En ligne"></i>':'')+'</b><small>@'+esc(u.username||'')+' · inscrit le '+dt(u.created_at)+'</small></div></div>'}).join('')
+   return '<div class="card urow"><div class="av">'+esc(n[0].toUpperCase())+'</div><div class="sp"><b>'+esc(n)+(u.online?'<i class="dot2" title="En ligne"></i>':'')+'</b><small>@'+esc(u.username||'')+' · inscrit le '+dt(u.created_at)+'</small></div><button class="btn sm" data-give="'+esc(u.id)+'" data-gn="'+esc(n)+'">＋ Coins</button></div>'}).join('')
    :'<div class="note" style="text-align:center">'+($('uq').value.trim()?'Aucun résultat.':'Aucun utilisateur.')+'</div>';
 }
 let uT=0;
@@ -366,6 +370,65 @@ async function loadUsers(){
   users=data||[];renderUsers();
 }
 $('uq').oninput=()=>{clearTimeout(uT);uT=setTimeout(loadUsers,250)};
+/* ---------- BeeCoins : donner des coins + paiements à valider ---------- */
+function giveModal(uid,name){
+  modal('<h2 style="margin:0 0 10px">Donner des BeeCoins</h2><p class="note" style="margin:0 0 10px">À : <b>'+esc(name)+'</b></p>'+
+   '<label class="lab">Nombre de BeeCoins</label><input type="number" id="gAmt" inputmode="numeric" min="1" placeholder="Ex : 500">'+
+   '<label class="lab">Motif (facultatif)</label><input type="text" id="gNote" maxlength="60" placeholder="Ex : Cadeau, concours…">'+
+   '<div class="msg" id="gMsg"></div><button class="btn main" id="gGo" style="margin-top:10px">Donner</button>');
+  $('gGo').onclick=async()=>{
+    const n=Math.round(Number($('gAmt').value));
+    if(!(n>=1)){say('gMsg','Entre un nombre de BeeCoins.',true);return}
+    $('gGo').disabled=true;
+    const {data,error}=await sb.rpc('vyro_admin_coin_give',{p_user:uid,p_coins:n,p_note:$('gNote').value});
+    if(error){$('gGo').disabled=false;say('gMsg',/bad_coins/.test(error.message)?'Nombre invalide.':emsg(error),true);return}
+    say('gMsg','Fait : '+num(n)+' BeeCoins donnés. Nouveau solde : '+num(data),false);
+  };
+}
+$('ulist').addEventListener('click',e=>{const b=e.target.closest('[data-give]');if(b)giveModal(b.dataset.give,b.dataset.gn)});
+const MNAME={wave:'Wave',mynita:'MyNita',amanata:'Amanata'};let PAYS=[],PAYCFG=null;
+async function loadPay(){
+  const box=$('plist');
+  const {data,error}=await sb.rpc('vyro_admin_coin_requests',{p_status:'all'});
+  if(error){box.innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
+  PAYS=data||[];
+  const pend=PAYS.filter(r=>r.status==='pending').length;
+  const bd=$('pbdg');bd.textContent=pend;bd.hidden=!pend;
+  let cfg='';
+  try{const r=await sb.rpc('vyro_coin_info');PAYCFG=r.data||{phone:'',tarif:''}}catch(e){PAYCFG={phone:'',tarif:''}}
+  cfg='<div class="card" style="padding:12px;margin-bottom:12px"><b>Numéro de paiement</b><input type="text" id="cfgPh" value="'+esc(PAYCFG.phone||'')+'" maxlength="20" style="margin-top:6px">'+
+   '<label class="lab">Tarif affiché aux utilisateurs (ex : 100 F = 100 BeeCoins)</label><input type="text" id="cfgTar" value="'+esc(PAYCFG.tarif||'')+'" maxlength="300">'+
+   '<button class="btn sm" id="cfgGo" style="margin-top:8px">Enregistrer</button><div class="msg" id="cfgMsg"></div></div>';
+  const dt=d=>new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const rows=PAYS.length?PAYS.map(r=>{const n=r.display_name||r.username||'?';
+    const st=r.status==='pending'?'<span class="tag o">En attente</span>':r.status==='approved'?'<span class="tag">Validée +'+num(r.coins||0)+'</span>':'<span class="tag o" style="background:#5a1b2e">Refusée</span>';
+    return '<div class="card" style="padding:12px;margin-bottom:10px" data-id="'+r.id+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(n)+'</b>'+st+'</div>'+
+     '<small>@'+esc(r.username||'')+' · '+esc(MNAME[r.method]||r.method)+' · <b>'+num(r.amount_fcfa)+' F</b> · '+dt(r.created_at)+(r.ref?' · réf '+esc(r.ref):'')+'</small>'+
+     '<div style="margin-top:8px"><button class="btn sm" data-proof="'+esc(r.proof_path)+'">Voir le reçu</button></div>'+
+     (r.status==='pending'?'<div style="display:flex;gap:8px;margin-top:8px"><input type="number" inputmode="numeric" min="1" placeholder="BeeCoins à donner" data-c="'+r.id+'" style="flex:1"><button class="btn main sm" data-ok="'+r.id+'">Valider</button><button class="btn sm" data-no="'+r.id+'">Refuser</button></div>':(r.note?'<small>Note : '+esc(r.note)+'</small>':''))+'</div>'}).join('')
+   :'<div class="note" style="text-align:center">Aucun paiement pour le moment.</div>';
+  box.innerHTML=cfg+rows;
+}
+$('plist').addEventListener('click',async e=>{
+  const g=e.target.closest('#cfgGo');
+  if(g){g.disabled=true;const {error}=await sb.rpc('vyro_admin_coin_settings',{p_phone:$('cfgPh').value,p_tarif:$('cfgTar').value});g.disabled=false;say('cfgMsg',error?(/bad_phone/.test(error.message)?'Numéro invalide.':emsg(error)):'Enregistré.',!!error);return}
+  const pr=e.target.closest('[data-proof]');
+  if(pr){pr.disabled=true;const {data,error}=await sb.storage.from('vyro-proofs').createSignedUrl(pr.dataset.proof,600);pr.disabled=false;
+    if(error||!data){alert('Reçu introuvable.');return}
+    modal('<h2 style="margin:0 0 10px">Reçu de paiement</h2><img src="'+esc(data.signedUrl)+'" alt="" style="width:100%;border-radius:12px"><a class="btn sm" style="display:block;text-align:center;margin-top:10px" href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">Ouvrir en grand</a>');return}
+  const ok=e.target.closest('[data-ok]'),no=e.target.closest('[data-no]');
+  if(ok){const id=ok.dataset.ok,inp=document.querySelector('[data-c="'+id+'"]'),n=Math.round(Number(inp.value));
+    if(!(n>=1)){inp.focus();alert('Entre le nombre de BeeCoins à donner.');return}
+    const r=PAYS.find(x=>x.id===id);
+    if(!confirm('Donner '+num(n)+' BeeCoins à '+(r&&(r.display_name||r.username)||'cet utilisateur')+' ?'))return;
+    ok.disabled=true;const {error}=await sb.rpc('vyro_admin_coin_resolve',{p_id:id,p_approve:true,p_coins:n,p_note:''});
+    if(error){ok.disabled=false;alert(/already_done/.test(error.message)?'Déjà traité.':emsg(error));loadPay();return}
+    loadPay();return}
+  if(no){const id=no.dataset.no;const why=prompt('Motif du refus (visible par l’utilisateur) :','Preuve non reçue');if(why===null)return;
+    no.disabled=true;const {error}=await sb.rpc('vyro_admin_coin_resolve',{p_id:id,p_approve:false,p_coins:null,p_note:why});
+    if(error){no.disabled=false;alert(emsg(error));return}
+    loadPay()}
+});
 /* ---------- Maquette de l'en-tête d'accueil ---------- */
 function homeMock(url){
   return '<div class="hm"><div class="hmi"><div class="hmbg" style="background-image:url('+url+')"></div><div class="hmov"></div>'+
@@ -549,7 +612,7 @@ function rbadge(n){const b=$('rbdg');b.textContent=n;b.hidden=!n}
 
 /* ---------- Signalements ---------- */
 let usub='u',reps=[];
-function showU(k){usub=k;document.querySelectorAll('#usg button').forEach(b=>b.classList.toggle('on',b.dataset.u===k));$('uwrap').hidden=k!=='u';$('rlist').hidden=k!=='r'}
+function showU(k){usub=k;document.querySelectorAll('#usg button').forEach(b=>b.classList.toggle('on',b.dataset.u===k));$('uwrap').hidden=k!=='u';$('rlist').hidden=k!=='r';$('plist').hidden=k!=='p'}
 $('usg').onclick=e=>{const b=e.target.closest('button');if(b)showU(b.dataset.u)};
 async function loadReports(){
   const {data,error}=await sb.rpc('vyro_admin_reports',{p_limit:100});
