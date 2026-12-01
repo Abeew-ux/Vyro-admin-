@@ -396,7 +396,7 @@ async function loadPay(){
   const bd=$('pbdg');bd.textContent=pend;bd.hidden=!pend;
   let cfg='';
   try{const r=await sb.rpc('vyro_coin_info');PAYCFG=r.data||{phone:'',tarif:''}}catch(e){PAYCFG={phone:'',tarif:''}}
-  cfg='<div class="card" style="padding:12px;margin-bottom:12px"><b>Numéro de paiement</b><input type="text" id="cfgPh" value="'+esc(PAYCFG.phone||'')+'" maxlength="20" style="margin-top:6px">'+
+  cfg='<div class="card" style="padding:12px;margin-bottom:12px"><b>Numéro de paiement</b> <small>(1 BeeCoin = 1 F : le nombre de coins est prérempli avec le montant)</small><input type="text" id="cfgPh" value="'+esc(PAYCFG.phone||'')+'" maxlength="20" style="margin-top:6px">'+
    '<label class="lab">Tarif affiché aux utilisateurs (ex : 100 F = 100 BeeCoins)</label><input type="text" id="cfgTar" value="'+esc(PAYCFG.tarif||'')+'" maxlength="300">'+
    '<button class="btn sm" id="cfgGo" style="margin-top:8px">Enregistrer</button><div class="msg" id="cfgMsg"></div></div>';
   const dt=d=>new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -405,7 +405,7 @@ async function loadPay(){
     return '<div class="card" style="padding:12px;margin-bottom:10px" data-id="'+r.id+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(n)+'</b>'+st+'</div>'+
      '<small>@'+esc(r.username||'')+' · '+esc(MNAME[r.method]||r.method)+' · <b>'+num(r.amount_fcfa)+' F</b> · '+dt(r.created_at)+(r.ref?' · réf '+esc(r.ref):'')+'</small>'+
      '<div style="margin-top:8px"><button class="btn sm" data-proof="'+esc(r.proof_path)+'">Voir le reçu</button></div>'+
-     (r.status==='pending'?'<div style="display:flex;gap:8px;margin-top:8px"><input type="number" inputmode="numeric" min="1" placeholder="BeeCoins à donner" data-c="'+r.id+'" style="flex:1"><button class="btn main sm" data-ok="'+r.id+'">Valider</button><button class="btn sm" data-no="'+r.id+'">Refuser</button></div>':(r.note?'<small>Note : '+esc(r.note)+'</small>':''))+'</div>'}).join('')
+     (r.status==='pending'?'<div style="display:flex;gap:8px;margin-top:8px"><input type="number" inputmode="numeric" min="1" placeholder="BeeCoins à donner" value="'+r.amount_fcfa+'" data-c="'+r.id+'" style="flex:1"><button class="btn main sm" data-ok="'+r.id+'">Valider</button><button class="btn sm" data-no="'+r.id+'">Refuser</button></div>':(r.note?'<small>Note : '+esc(r.note)+'</small>':''))+'</div>'}).join('')
    :'<div class="note" style="text-align:center">Aucun paiement pour le moment.</div>';
   box.innerHTML=cfg+rows;
 }
