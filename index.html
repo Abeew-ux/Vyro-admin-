@@ -360,6 +360,8 @@ async function loadRender(){
     const up=d.uptime_s>=3600?Math.floor(d.uptime_s/3600)+' h '+Math.floor(d.uptime_s%3600/60)+' min':Math.floor(d.uptime_s/60)+' min';
     let h='';
     if(!d.ok)h+='<div class="note err" style="margin:0 0 8px">⚠ Telegram non connecté : '+esc(d.msg||'')+'</div>';
+    if(d.tgcrypto===false)h+='<div class="note err" style="margin:0 0 8px">⚠ Chiffrement rapide absent : c\'est la cause n°1 des téléchargements lents. Ajoute la ligne <b>tgcrypto</b> dans requirements.txt (GitHub vyro-stream).</div>';
+    if(d.tgcrypto===true)h+='<div class="note" style="margin:0 0 8px;color:var(--ok)">✓ Chiffrement rapide actif · vitesse récente : <b>'+(d.speed_mbps||0)+' Mo/s</b></div>';
     h+=rdBar('Mémoire (RAM)',memUsed,d.mem_limit,'Presque plein : le serveur peut redémarrer. Réduis les lectures simultanées.');
     if(d.disk)h+=rdBar('Disque (temporaire)',d.disk.used,d.disk.total);
     h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'+
