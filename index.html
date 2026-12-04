@@ -186,6 +186,8 @@ input[type=number]{width:100%;padding:13px;border-radius:12px;border:1.5px solid
     <h2 style="margin-top:34px">Utilisateurs par mois</h2>
     <div class="card"><div class="chart" id="chart"></div><div class="labels" id="labels"></div></div>
     <div class="note" id="dnote">Chiffres en direct depuis la base VYRO.</div>
+    <h2 style="margin-top:26px">Serveur Render <button class="btn sm" id="rdR" onclick="loadRender()" style="float:right;font-size:.75rem">↻</button></h2>
+    <div class="card" id="rdCard"><div class="note" style="margin:0">Chargement…</div></div>
     <div id="extra"></div>
   </section>
 
@@ -335,10 +337,47 @@ function emsg(e){const m=String(e&&e.message||e||'');
   if(/Failed to fetch|NetworkError|network/i.test(m))return 'Pas de connexion à internet.';
   if(/exceeded|too large|size/i.test(m))return 'Image trop lourde (2 Mo maximum).';
   return 'Erreur : '+m}
+const RD_URL='https://vyro-stream.onrender.com/stats';
+const fmtB=n=>n==null?'—':n>=1073741824?(n/1073741824).toFixed(2)+' Go':n>=1048576?Math.round(n/1048576)+' Mo':n>=1024?Math.round(n/1024)+' Ko':n+' o';
+function rdBar(label,used,tot,warn){
+  const p=tot?Math.min(100,Math.round(used/tot*100)):0;
+  const col=p>=85?'var(--red)':p>=65?'#ffb84d':'var(--ok)';
+  return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:.85rem"><b>'+label+'</b><span>'+fmtB(used)+(tot?' / '+fmtB(tot)+' ('+p+'%)':'')+'</span></div>'+
+   '<div style="height:10px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:5px;overflow:hidden"><div style="height:100%;width:'+p+'%;background:'+col+'"></div></div>'+(warn&&p>=85?'<div class="note err" style="margin-top:4px">'+warn+'</div>':'')+'</div>';
+}
+async function loadRender(){
+  const el=$('rdCard');if(!el)return;
+  el.innerHTML='<div class="note" style="margin:0">Réveil du serveur… (jusqu\'à 50 s s\'il dormait)</div>';
+  try{
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),60000);
+    const r=await fetch(RD_URL,{signal:ctl.signal,cache:'no-store'});clearTimeout(to);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const memUsed=d.mem_used!=null?d.mem_used:d.rss_mb*1048576;
+    const days=Object.keys(d.days||{}).sort();
+    const month=new Date().toISOString().slice(0,7);
+    const mSum=days.filter(k=>k.slice(0,7)===month).reduce((a,k)=>a+d.days[k],0);
+    const up=d.uptime_s>=3600?Math.floor(d.uptime_s/3600)+' h '+Math.floor(d.uptime_s%3600/60)+' min':Math.floor(d.uptime_s/60)+' min';
+    let h='';
+    if(!d.ok)h+='<div class="note err" style="margin:0 0 8px">⚠ Telegram non connecté : '+esc(d.msg||'')+'</div>';
+    h+=rdBar('Mémoire (RAM)',memUsed,d.mem_limit,'Presque plein : le serveur peut redémarrer. Réduis les lectures simultanées.');
+    if(d.disk)h+=rdBar('Disque (temporaire)',d.disk.used,d.disk.total);
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'+
+     '<div class="stat"><div class="n" style="font-size:1.2rem">'+fmtB(mSum)+'</div><div class="l">envoyés ce mois*</div></div>'+
+     '<div class="stat"><div class="n" style="font-size:1.2rem">'+d.active+'/'+d.max_streams+'</div><div class="l">lectures en cours</div></div>'+
+     '<div class="stat"><div class="n" style="font-size:1.2rem">'+d.served+'</div><div class="l">lectures terminées</div></div>'+
+     '<div class="stat"><div class="n" style="font-size:1.2rem">'+d.errors+'</div><div class="l">erreurs</div></div></div>'+
+     '<div class="note">Actif depuis '+up+'. *Les compteurs repartent à zéro quand le serveur redémarre ou se rendort. Le total officiel du mois (limite gratuite ≈ 100 Go) se voit sur Render : <b>dashboard.render.com → ton service vyro-stream → Metrics → Bandwidth</b>.</div>';
+    el.innerHTML=h;
+  }catch(e){
+    el.innerHTML='<div class="note err" style="margin:0">Serveur injoignable ('+esc(e.name==='AbortError'?'trop long':e.message||'erreur')+'). Vérifie qu\'il est bien déployé avec la dernière version de main.py.</div>';
+  }
+}
 async function loadStats(){
   const {data,error}=await sb.rpc('vyro_admin_stats');
   if(error){$('dnote').textContent=emsg(error);$('dnote').className='note err';return}
   stats=Object.assign({},stats,data,{pct:Number(data.pct)||0,hist:(data.hist||[]).map(Number)});
+  if(!window.__rd){window.__rd=1;loadRender()}
   $('dnote').textContent='Chiffres en direct depuis la base VYRO · mis à jour '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});$('dnote').className='note';
   renderDash();
 }
