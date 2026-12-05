@@ -61,7 +61,7 @@ select{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line)
 .seg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:10px;border:0;background:#1d1040;color:#c9b8f0;font-size:.8rem;font-weight:700;font-family:inherit;cursor:pointer}
 .seg button.on{background:#f0709f;color:#fff}
 nav{position:fixed;left:0;right:0;bottom:0;background:#170a30;border-top:1px solid #2f1c5c;z-index:7;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr)}
+nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(8,1fr)}
 nav button{background:none;border:0;color:#a37fd9;padding:6px 2px 8px;font-size:.68rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
 nav button .i{font-size:1.3rem}
 nav button.on{color:#ff8fc3}
@@ -153,6 +153,10 @@ nav button{font-size:.6rem}
 input[type=number]{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit}
 #plist .card small{display:block;color:#b9a8e6;margin-top:4px}
 #rfG{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:4px 0 8px}#rfG .chk{margin:0}
+input[type=time],input[type=date]{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#150a2c;color:#fff;font-size:1rem;font-family:inherit;color-scheme:dark}
+.qh{font-size:1.05rem;margin:18px 0 8px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px}.dchips button{border:1.5px solid var(--line);background:#150a2c;color:#fff;border-radius:999px;padding:8px 12px;font-family:inherit}.dchips button.on{background:var(--mag);border-color:var(--mag)}
+.qa{display:flex;align-items:center;gap:8px;margin:6px 0}.qa input[type=radio]{width:22px;height:22px;accent-color:var(--mag);flex:none}.qa input[type=text]{flex:1}
 </style>
 </head>
 <body class="lock">
@@ -212,6 +216,12 @@ input[type=number]{width:100%;padding:13px;border-radius:12px;border:1.5px solid
     <button class="btn main newb" id="gnew">＋ Nouveau jeu</button>
     <div id="gmlist"></div>
     <div class="note">Les jeux publiés apparaissent dans « VYRO Games » de l’appli, à côté de VYRO World. Un jeu = une page web (https) qui s’ouvre en plein écran dans l’appli. Seuls les administrateurs peuvent en ajouter.</div>
+  </section>
+
+  <!-- Quiz -->
+  <section id="p-quiz" hidden>
+    <div id="qzlist"></div>
+    <div class="note">Le quiz se joue dans Otaku Niger et dans les groupes d’animes : 10 questions, plus on répond vite, plus on gagne de points. Les horaires fixes lancent le quiz tout seul, un message est posté dans le groupe 1 à 2 minutes avant.</div>
   </section>
 
   <!-- Médias (films / épisodes par salon) -->
@@ -276,6 +286,7 @@ input[type=number]{width:100%;padding:13px;border-radius:12px;border:1.5px solid
   <button data-p="content"><svg class="i"><use href="#grid"/></svg>Contenu</button>
   <button data-p="rooms"><svg class="i"><use href="#chat"/></svg>Salons</button>
   <button data-p="games"><svg class="i"><use href="#grid"/></svg>Jeux</button>
+  <button data-p="quiz"><svg class="i"><use href="#bell"/></svg>Quiz</button>
   <button data-p="media"><svg class="i"><use href="#frame"/></svg>Médias</button>
   <button data-p="ann"><svg class="i"><use href="#bell"/></svg>Annonces</button>
 </div></nav>
@@ -320,9 +331,9 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 function go(p){
   page=p;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  ['dash','users','content','rooms','games','media','ann'].forEach(x=>$('p-'+x).hidden=x!==p);
+  ['dash','users','content','rooms','games','quiz','media','ann'].forEach(x=>$('p-'+x).hidden=x!==p);
   scrollTo(0,0);
-  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports();loadPay()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='media')loadMediaTab();if(p==='ann')loadAnn();
+  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports();loadPay()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='quiz')loadQuiz();if(p==='media')loadMediaTab();if(p==='ann')loadAnn();
 }
 $('gbtn').onclick=()=>{$('acct').textContent='Connecté : '+(admin&&admin.email||'');say('smsg','');$('set').hidden=false};
 $('sback').onclick=()=>{$('set').hidden=true};
@@ -736,6 +747,120 @@ $('rmlist').onclick=async e=>{
   if(bx){const r=rms.find(z=>z.id===bx.dataset.rx);if(!r||!confirm('Supprimer le salon « '+r.name+' » ? Ses messages, séances et sondages seront effacés pour tout le monde.'))return;
     bx.disabled=true;const {error}=await sb.rpc('vyro_admin_room_delete',{p_id:r.id});
     if(error){alert(emsg(error));bx.disabled=false;return}loadRooms()}};
+
+
+/* ---------- Quiz (groupes) ---------- */
+let qzQ=[],qzS=[],qzLv='all',qzGr=[];
+const QLV={facile:'🟢 Facile',normal:'🟡 Normal',difficile:'🟠 Difficile',pro:'🔴 Pro'};
+const QDAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+function qzGroupsOpt(sel,all){return (all?'<option value="">Tous les groupes</option>':'')+qzGr.map(r=>'<option value="'+esc(r.id)+'"'+(sel===r.id?' selected':'')+'>'+esc(r.name)+(r.category==='general'?' (général)':'')+'</option>').join('')}
+function qzLvOpt(sel){return Object.keys(QLV).map(k=>'<option value="'+k+'"'+(sel===k?' selected':'')+'>'+QLV[k]+'</option>').join('')}
+async function loadQuiz(){
+  $('qzlist').innerHTML='<div class="note" style="text-align:center">Chargement…</div>';
+  if(!qzGr.length){const r=await sb.rpc('vyro_admin_rooms');if(!r.error)qzGr=(r.data||[]).filter(x=>x.category==='general'||x.category==='anime').sort((a,b)=>(a.category==='general'?0:1)-(b.category==='general'?0:1)||String(a.name).localeCompare(String(b.name)))}
+  const [q,s]=await Promise.all([sb.rpc('vyro_admin_quiz_q_list',{p_level:qzLv==='all'?null:qzLv}),sb.rpc('vyro_admin_quiz_sched_list')]);
+  if(q.error||s.error){$('qzlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(q.error||s.error))+'</div>';return}
+  qzQ=q.data||[];qzS=s.data||[];renderQuiz();
+}
+function renderQuiz(){
+  const gname=id=>{const g=qzGr.find(x=>x.id===id);return g?g.name:'Groupe'};
+  const sc=qzS.length?qzS.map(s=>'<div class="card rrow'+(s.active?'':' off')+'"><div class="em">⏰</div><div class="sp"><b>'+esc(s.time)+' · '+esc(gname(s.cid))+'</b>'+
+    '<span class="tag">'+esc(QLV[s.level]||s.level)+'</span><span class="tag">'+(s.once?('Une fois · '+esc(s.once)):(s.days&&s.days.length?s.days.map(d=>QDAYS[d]).join(' '):'Tous les jours'))+'</span>'+(s.active?'':'<span class="tag">En pause</span>')+
+    (s.title?'<small>'+esc(s.title)+'</small>':'')+
+    '<div class="a"><button class="btn sm" data-sn="'+esc(s.id)+'">Modifier</button><button class="btn sm" data-sp="'+esc(s.id)+'">'+(s.active?'Pause':'Activer')+'</button><button class="btn sm del" data-sx="'+esc(s.id)+'">Supprimer</button></div></div></div>').join(''):'<div class="note" style="text-align:center">Aucun horaire fixe. Ajoutes-en un : le quiz se lancera tout seul.</div>';
+  const qs=qzQ.length?qzQ.map(q=>'<div class="card rrow'+(q.active?'':' off')+'"><div class="sp"><b>'+esc(q.q)+'</b>'+
+    '<span class="tag">'+esc(QLV[q.level]||q.level)+'</span><span class="tag">'+(q.room?esc(q.room):'Tous les groupes')+'</span>'+(q.active?'':'<span class="tag">Masquée</span>')+
+    '<small>'+q.a.map((a,i)=>(i===q.c?'✅ ':'▫️ ')+esc(a)).join(' · ')+'</small>'+
+    '<div class="a"><button class="btn sm" data-qe="'+q.id+'">Modifier</button><button class="btn sm" data-qt="'+q.id+'">'+(q.active?'Masquer':'Activer')+'</button><button class="btn sm del" data-qx="'+q.id+'">Supprimer</button></div></div></div>').join(''):'<div class="note" style="text-align:center">Aucune question.</div>';
+  $('qzlist').innerHTML=
+   '<div class="card"><h2 style="margin:0 0 8px;font-size:1.05rem">▶ Lancer un quiz maintenant</h2><label for="qlG">Groupe</label><select id="qlG">'+qzGroupsOpt('',0)+'</select><label for="qlL">Niveau</label><select id="qlL">'+qzLvOpt('normal')+'</select><button class="btn main" id="qlGo" type="button" style="margin-top:10px">Lancer (début dans 1 min)</button><div class="msg" id="qlM" role="status"></div></div>'+
+   '<h2 class="qh">⏰ Horaires fixes <small class="mut">(heure du Niger)</small></h2><button class="btn main newb" id="qsnew" type="button">＋ Nouvel horaire</button>'+sc+
+   '<h2 class="qh">❓ Questions ('+qzQ.length+')</h2><div class="r2"><button class="btn main" id="qqnew" type="button">＋ Nouvelle question</button><button class="btn" id="qqimp" type="button">📥 Ajouter plusieurs</button></div>'+
+   '<select id="qfL" style="margin:10px 0"><option value="all">Tous les niveaux</option>'+qzLvOpt(qzLv)+'</select>'+qs;
+  $('qfL').value=qzLv;
+  $('qfL').onchange=()=>{qzLv=$('qfL').value;loadQuiz()};
+  $('qlGo').onclick=async()=>{const b=$('qlGo');b.disabled=true;say('qlM','');const {error}=await sb.rpc('vyro_admin_quiz_launch',{p_cid:$('qlG').value,p_level:$('qlL').value});b.disabled=false;say('qlM',error?qerr(error):'✅ Quiz lancé : un message est envoyé dans le groupe.',!!error)};
+  $('qsnew').onclick=()=>schedForm(null);$('qqnew').onclick=()=>quesForm(null);$('qqimp').onclick=importForm;
+}
+function qerr(e){const m=String(e&&e.message||e||'');
+  if(/quiz_en_cours/.test(m))return 'Un quiz est déjà en cours dans ce groupe.';
+  if(/pas_de_questions/.test(m))return 'Pas assez de questions pour ce niveau (minimum 3).';
+  if(/heure/.test(m))return 'Heure invalide.';
+  if(/question_vide/.test(m))return 'Question trop courte.';
+  if(/reponses/.test(m))return 'Remplis les 4 réponses.';
+  if(/groupe_invalide/.test(m))return 'Groupe invalide.';
+  return emsg(e)}
+$('qzlist').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.qe){quesForm(qzQ.find(q=>String(q.id)===d.qe));return}
+  if(d.qt){const q=qzQ.find(x=>String(x.id)===d.qt);b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_q_save',{p_id:q.id,p_level:q.level,p_q:q.q,p_a:q.a,p_c:q.c,p_room:q.room_id,p_active:!q.active});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
+  if(d.qx){if(!confirm('Supprimer cette question ?'))return;b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_q_delete',{p_id:+d.qx});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
+  if(d.sn){schedForm(qzS.find(s=>s.id===d.sn));return}
+  if(d.sp){const s=qzS.find(x=>x.id===d.sp);b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_sched_save',{p_id:s.id,p_cid:s.cid,p_level:s.level,p_time:s.time,p_days:s.days,p_once:s.once,p_title:s.title,p_active:!s.active});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
+  if(d.sx){if(!confirm('Supprimer cet horaire ?'))return;b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_sched_delete',{p_id:d.sx});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz()}
+};
+function schedForm(s){
+  const nw=!s;s=s||{cid:qzGr[0]&&qzGr[0].id,level:'normal',time:'20:00',days:[],once:null,title:'',active:true};
+  const days=s.days||[];
+  modal('<div class="pvt">'+(nw?'Nouvel horaire de quiz':'Modifier l’horaire')+'</div>'+
+   '<label for="sfG">Groupe</label><select id="sfG">'+qzGroupsOpt(s.cid,0)+'</select>'+
+   '<label for="sfL">Niveau</label><select id="sfL">'+qzLvOpt(s.level)+'</select>'+
+   '<label for="sfT">Heure (heure du Niger)</label><input type="time" id="sfT" value="'+esc(s.time)+'">'+
+   '<label>Jours (aucun = tous les jours)</label><div class="dchips" id="sfD">'+[1,2,3,4,5,6,0].map(d=>'<button type="button" data-d="'+d+'" class="'+(days.indexOf(d)>=0?'on':'')+'">'+QDAYS[d]+'</button>').join('')+'</div>'+
+   '<label for="sfO">Ou une seule fois, à cette date (facultatif)</label><input type="date" id="sfO" value="'+esc(s.once||'')+'">'+
+   '<label for="sfN">Titre du message (facultatif, ex : Quiz du soir)</label><input type="text" id="sfN" maxlength="60" value="'+esc(s.title||'')+'">'+
+   '<label class="chk"><input type="checkbox" id="sfA"'+(s.active?' checked':'')+'> Actif</label>'+
+   '<div class="r2b"><button class="btn" id="sfX" type="button">Annuler</button><button class="btn main" id="sfS" type="button">Enregistrer</button></div><div class="msg" id="sfM" role="status"></div>');
+  $('sfX').onclick=()=>{$('mdl').hidden=true};
+  $('sfD').onclick=e=>{const b=e.target.closest('button');if(b)b.classList.toggle('on')};
+  $('sfS').onclick=async()=>{
+    const t=$('sfT').value;if(!t){say('sfM','Choisis une heure.',1);return}
+    const ds=[...document.querySelectorAll('#sfD button.on')].map(b=>+b.dataset.d);
+    const b=$('sfS');b.disabled=true;
+    const {error}=await sb.rpc('vyro_admin_quiz_sched_save',{p_id:nw?null:s.id,p_cid:$('sfG').value,p_level:$('sfL').value,p_time:t,p_days:ds.length?ds:null,p_once:$('sfO').value||null,p_title:$('sfN').value,p_active:$('sfA').checked});
+    b.disabled=false;if(error){say('sfM',qerr(error),1);return}
+    $('mdl').hidden=true;loadQuiz()};
+}
+function quesForm(q){
+  const nw=!q;q=q||{level:qzLv==='all'?'facile':qzLv,q:'',a:['','','',''],c:0,room_id:null,active:true};
+  modal('<div class="pvt">'+(nw?'Nouvelle question':'Modifier la question')+'</div>'+
+   '<label for="qfLv">Niveau</label><select id="qfLv">'+qzLvOpt(q.level)+'</select>'+
+   '<label for="qfQ">Question</label><textarea id="qfQ" maxlength="220" style="min-height:70px">'+esc(q.q)+'</textarea>'+
+   '<label>Réponses (coche la bonne)</label>'+[0,1,2,3].map(i=>'<div class="qa"><input type="radio" name="qfC" value="'+i+'"'+(q.c===i?' checked':'')+'><input type="text" class="qfA" maxlength="80" placeholder="Réponse '+(i+1)+'" value="'+esc(q.a[i]||'')+'"></div>').join('')+
+   '<label for="qfG">Pour quel groupe ?</label><select id="qfG">'+qzGroupsOpt(q.room_id||'',1)+'</select>'+
+   '<div class="note" style="margin:6px 0 0">« Tous les groupes » : la question peut tomber partout. Choisis un groupe d’anime pour des questions propres à cet anime (s’il y en a au moins 5 pour un niveau, ce groupe n’aura que celles-là).</div>'+
+   '<label class="chk"><input type="checkbox" id="qfA"'+(q.active?' checked':'')+'> Active</label>'+
+   '<div class="r2b"><button class="btn" id="qfX" type="button">Annuler</button><button class="btn main" id="qfS" type="button">Enregistrer</button></div><div class="msg" id="qfM" role="status"></div>');
+  $('qfX').onclick=()=>{$('mdl').hidden=true};
+  $('qfS').onclick=async()=>{
+    const a=[...document.querySelectorAll('.qfA')].map(i=>i.value.trim());const c=document.querySelector('input[name=qfC]:checked');
+    if($('qfQ').value.trim().length<5){say('qfM','Écris la question.',1);return}
+    if(a.some(x=>!x)){say('qfM','Remplis les 4 réponses.',1);return}
+    const b=$('qfS');b.disabled=true;
+    const {error}=await sb.rpc('vyro_admin_quiz_q_save',{p_id:nw?null:q.id,p_level:$('qfLv').value,p_q:$('qfQ').value,p_a:a,p_c:c?+c.value:0,p_room:$('qfG').value||null,p_active:$('qfA').checked});
+    b.disabled=false;if(error){say('qfM',qerr(error),1);return}
+    $('mdl').hidden=true;loadQuiz()};
+}
+function importForm(){
+  modal('<div class="pvt">Ajouter plusieurs questions</div>'+
+   '<div class="note" style="margin:0 0 8px">Une question par ligne, séparée par <b>|</b> :<br><b>niveau | question | réponse 1 | réponse 2 | réponse 3 | réponse 4 | n° de la bonne (1 à 4)</b><br>Niveaux : facile, normal, difficile, pro.<br>Exemple :<br><i>facile | Qui est le héros de Naruto ? | Naruto | Sasuke | Kakashi | Itachi | 1</i></div>'+
+   '<label for="ifG">Pour quel groupe ?</label><select id="ifG">'+qzGroupsOpt('',1)+'</select>'+
+   '<label for="ifT">Les questions</label><textarea id="ifT" style="min-height:180px" placeholder="facile | Question ? | A | B | C | D | 2"></textarea>'+
+   '<div class="r2b"><button class="btn" id="ifX" type="button">Annuler</button><button class="btn main" id="ifS" type="button">Ajouter</button></div><div class="msg" id="ifM" role="status"></div>');
+  $('ifX').onclick=()=>{$('mdl').hidden=true};
+  $('ifS').onclick=async()=>{
+    const items=[];let bad=0;
+    $('ifT').value.split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
+      const p=l.split('|').map(x=>x.trim());const lv=(p[0]||'').toLowerCase().replace('é','e');const c=parseInt(p[6],10);
+      if(p.length<7||!QLV[lv]||!(c>=1&&c<=4)||p.slice(1,6).some(x=>!x)){bad++;return}
+      items.push({level:lv,q:p[1],a:p.slice(2,6),c:c-1})});
+    if(!items.length){say('ifM','Aucune ligne valide.'+(bad?' ('+bad+' ligne(s) incorrecte(s))':''),1);return}
+    const b=$('ifS');b.disabled=true;
+    const {data,error}=await sb.rpc('vyro_admin_quiz_q_import',{p_items:items,p_room:$('ifG').value||null});
+    b.disabled=false;if(error){say('ifM',qerr(error),1);return}
+    say('ifM','✅ '+data+' question(s) ajoutée(s)'+(bad?' · '+bad+' ligne(s) ignorée(s)':''));loadQuiz()};
+}
 
 /* ---------- Jeux ---------- */
 let gms=[];
