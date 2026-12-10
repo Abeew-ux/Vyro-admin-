@@ -224,6 +224,12 @@ input[type=time],input[type=date]{width:100%;padding:13px;border-radius:12px;bor
     <div class="note">Le quiz se joue dans Otaku Niger et dans les groupes d’animes : 10 questions, plus on répond vite, plus on gagne de points. Les horaires fixes lancent le quiz tout seul, un message est posté dans le groupe 1 à 2 minutes avant.</div>
   </section>
 
+  <!-- Effets (boutique cadres + bandeaux d'entrée) -->
+  <section id="p-fx" hidden>
+    <div id="fxlist"></div>
+    <div class="note">Boutique d’effets de l’appli : cadres de photo et bandeaux d’entrée. Les dessins sont dans l’appli ; ici tu changes les prix et tu actives ou retires un effet. Un pack coûte moins cher que ses pièces ; si le client en possède déjà une, elle est déduite du prix du pack.</div>
+  </section>
+
   <!-- Médias (films / épisodes par salon) -->
   <section id="p-media" hidden>
     <label for="mdRoom">Salon</label><select id="mdRoom"></select>
@@ -287,6 +293,7 @@ input[type=time],input[type=date]{width:100%;padding:13px;border-radius:12px;bor
   <button data-p="rooms"><svg class="i"><use href="#chat"/></svg>Salons</button>
   <button data-p="games"><svg class="i"><use href="#grid"/></svg>Jeux</button>
   <button data-p="quiz"><svg class="i"><use href="#bell"/></svg>Quiz</button>
+  <button data-p="fx"><svg class="i"><use href="#frame"/></svg>Effets</button>
   <button data-p="media"><svg class="i"><use href="#frame"/></svg>Médias</button>
   <button data-p="ann"><svg class="i"><use href="#bell"/></svg>Annonces</button>
 </div></nav>
@@ -331,9 +338,9 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
 function go(p){
   page=p;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-  ['dash','users','content','rooms','games','quiz','media','ann'].forEach(x=>$('p-'+x).hidden=x!==p);
+  ['dash','users','content','rooms','games','quiz','fx','media','ann'].forEach(x=>$('p-'+x).hidden=x!==p);
   scrollTo(0,0);
-  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports();loadPay()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='quiz')loadQuiz();if(p==='media')loadMediaTab();if(p==='ann')loadAnn();
+  if(p==='dash'){renderDash();loadStats();loadExtra()}if(p==='users'){renderUsers();loadUsers();loadReports();loadPay()}if(p==='content'){setType(type);loadBanners()}if(p==='rooms')loadRooms();if(p==='games')loadGames();if(p==='quiz')loadQuiz();if(p==='fx')loadFx();if(p==='media')loadMediaTab();if(p==='ann')loadAnn();
 }
 $('gbtn').onclick=()=>{$('acct').textContent='Connecté : '+(admin&&admin.email||'');say('smsg','');$('set').hidden=false};
 $('sback').onclick=()=>{$('set').hidden=true};
@@ -748,6 +755,30 @@ $('rmlist').onclick=async e=>{
     bx.disabled=true;const {error}=await sb.rpc('vyro_admin_room_delete',{p_id:r.id});
     if(error){alert(emsg(error));bx.disabled=false;return}loadRooms()}};
 
+
+/* ---------- Effets (boutique) ---------- */
+async function loadFx(){
+  const L=$('fxlist');L.innerHTML='<div class="note" style="text-align:center">Chargement…</div>';
+  const {data,error}=await sb.rpc('vyro_admin_fx_list');
+  if(error){L.innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(error))+'</div>';return}
+  const row=(k,o,tags)=>'<div class="card rrow'+(o.active?'':' off')+'"><div class="sp"><b>'+esc(o.name)+'</b>'+tags+'</div>'+
+    '<div class="a" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><input type="number" min="0" max="100000" value="'+(+o.price)+'" data-fp style="width:96px"> <small>BeeCoins</small>'+
+    '<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-fa'+(o.active?' checked':'')+'> Actif</label>'+
+    '<button class="btn sm" data-fs="'+k+':'+esc(o.id)+'">Enregistrer</button></div></div>';
+  const packs=(data.packs||[]).map(p=>row('pack',p,'<span class="tag">Pack</span>')).join('');
+  const kn={frame:'Cadre',entry:'Bandeau d’entrée'};
+  const items=(data.items||[]).map(i=>row('item',i,'<span class="tag">'+kn[i.kind]+'</span><span class="tag">'+(+i.sold)+' vendu'+(i.sold>1?'s':'')+'</span>'+(i.min_rank?'<span class="tag">Rang '+i.min_rank+'+</span>':''))).join('');
+  L.innerHTML='<h2 style="font-size:1.05rem;margin:4px 0 8px">Packs</h2>'+packs+'<h2 style="font-size:1.05rem;margin:14px 0 8px">Effets à l’unité</h2>'+items;
+  L.onclick=async e=>{
+    const b=e.target.closest('[data-fs]');if(!b)return;
+    const c=b.closest('.card'),[k,id]=b.dataset.fs.split(':'),pr=+c.querySelector('[data-fp]').value,ac=c.querySelector('[data-fa]').checked;
+    if(!(pr>=0&&pr<=100000)){alert('Prix invalide');return}
+    b.disabled=true;b.textContent='…';
+    const r=await sb.rpc('vyro_admin_fx_set',{p_kind:k,p_id:id,p_price:Math.round(pr),p_active:ac});
+    if(r.error){alert(emsg(r.error));b.disabled=false;b.textContent='Enregistrer';return}
+    b.textContent='✓ Enregistré';c.classList.toggle('off',!ac);setTimeout(()=>{b.disabled=false;b.textContent='Enregistrer'},1200);
+  };
+}
 
 /* ---------- Quiz (groupes) ---------- */
 let qzQ=[],qzS=[],qzLv='all',qzGr=[];
