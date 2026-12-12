@@ -794,34 +794,38 @@ async function loadFx(){
 /* ---------- Entrées vidéo ---------- */
 (()=>{
   const f=$('vdFile'),pv=$('vdPrev'),go=$('vdGo'),msg=$('vdMsg');if(!f)return;
-  let ok=false,url=null;
+  let ok=false,url=null,blob=null,mime='';
   const say=(t,bad)=>{msg.textContent=t||'';msg.className='note'+(bad?' err':'')};
   f.onchange=()=>{
-    ok=false;go.disabled=true;say('');pv.style.display='none';if(url){URL.revokeObjectURL(url);url=null}
+    ok=false;blob=null;go.disabled=true;say('');pv.style.display='none';if(url){URL.revokeObjectURL(url);url=null}
     const file=f.files&&f.files[0];if(!file)return;
     if(!/^video\/(mp4|webm)$/.test(file.type)){say('Choisis un fichier MP4 ou WebM.',1);return}
     if(file.size>3*1024*1024){say('Vidéo trop lourde ('+(file.size/1048576).toFixed(1)+' Mo). Maximum 3 Mo : raccourcis-la ou baisse la qualité.',1);return}
-    url=URL.createObjectURL(file);pv.src=url;pv.style.display='block';
-    pv.onloadedmetadata=()=>{
-      if(pv.duration>8){say('Trop longue ('+pv.duration.toFixed(1)+' s). Maximum 8 secondes.',1);return}
-      ok=true;go.disabled=false;say('Prête : '+pv.duration.toFixed(1)+' s · '+(file.size/1048576).toFixed(1)+' Mo');
-    };
+    say('Lecture du fichier…');
+    file.arrayBuffer().then(buf=>{
+      mime=file.type;blob=new Blob([buf],{type:file.type});
+      url=URL.createObjectURL(blob);pv.src=url;pv.style.display='block';
+      pv.onloadedmetadata=()=>{
+        if(pv.duration>8){say('Trop longue ('+pv.duration.toFixed(1)+' s). Maximum 8 secondes.',1);return}
+        ok=true;go.disabled=false;say('Prête : '+pv.duration.toFixed(1)+' s · '+(blob.size/1048576).toFixed(2)+' Mo');
+      };
+    }).catch(()=>say('Impossible de lire ce fichier. Copie-le dans Téléchargements puis choisis-le de nouveau.',1));
     pv.onerror=()=>say('Cette vidéo ne se lit pas sur ce navigateur.',1);
   };
   go.onclick=async()=>{
-    const file=f.files&&f.files[0],name=$('vdName').value.trim(),pr=Math.round(+$('vdPrice').value),mr=+$('vdRank').value;
+    const file=blob,name=$('vdName').value.trim(),pr=Math.round(+$('vdPrice').value),mr=+$('vdRank').value;
     if(!ok||!file){say('Choisis d’abord une vidéo valide.',1);return}
     if(name.length<2){say('Écris un nom.',1);return}
     if(!(pr>=0&&pr<=100000)){say('Prix invalide.',1);return}
     go.disabled=true;say('Envoi en cours…');
-    const ext=file.type==='video/webm'?'webm':'mp4',path='e/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;
+    const ext=mime==='video/webm'?'webm':'mp4',path='e/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;
     try{
-      const up=await sb.storage.from('vyro-fxvid').upload(path,file,{contentType:file.type,cacheControl:'31536000'});
-      if(up.error)throw up.error;
+      const up=await sb.storage.from('vyro-fxvid').upload(path,file,{contentType:mime,cacheControl:'31536000'});
+      if(up.error){const m=String(up.error.message||up.error);say('Envoi impossible : '+m+' ('+(file.size/1048576).toFixed(2)+' Mo, '+mime+')',1);go.disabled=false;return}
       const pub=sb.storage.from('vyro-fxvid').getPublicUrl(path).data.publicUrl;
       const r=await sb.rpc('vyro_admin_fx_video',{p_id:null,p_name:name,p_price:pr,p_min_rank:mr,p_video:pub});
       if(r.error){try{await sb.storage.from('vyro-fxvid').remove([path])}catch(x){}throw r.error}
-      say('✓ Publiée dans la boutique d’effets (onglet Bandeaux).');f.value='';pv.style.display='none';$('vdName').value='';ok=false;
+      say('✓ Publiée dans la boutique d’effets (onglet Bandeaux).');f.value='';pv.style.display='none';$('vdName').value='';ok=false;blob=null;
       loadFx();
     }catch(e){say(emsg(e),1);go.disabled=false}
   };
