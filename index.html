@@ -226,6 +226,17 @@ input[type=time],input[type=date]{width:100%;padding:13px;border-radius:12px;bor
 
   <!-- Effets (boutique cadres + bandeaux d'entrée) -->
   <section id="p-fx" hidden>
+    <div class="card" id="vdNew" style="padding:12px;margin-bottom:12px">
+      <b>🎬 Nouvelle entrée vidéo</b>
+      <div class="note" style="margin:6px 0 10px">Courte vidéo plein écran (3 à 6 secondes, sans son, format vertical de préférence). Fichier MP4 ou WebM de 3 Mo maximum. Elle se joue chez tout le monde quand la personne entre dans un groupe.</div>
+      <input type="file" id="vdFile" accept="video/mp4,video/webm">
+      <video id="vdPrev" muted playsinline controls style="display:none;width:100%;max-height:260px;margin-top:8px;border-radius:10px;background:#000"></video>
+      <label for="vdName" style="margin-top:8px">Nom dans la boutique</label><input type="text" id="vdName" maxlength="40" placeholder="Ex : Éclair du dragon">
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="number" id="vdPrice" min="0" max="100000" value="300" style="width:96px"> <small>BeeCoins</small>
+        <select id="vdRank" style="flex:1;min-width:130px"><option value="0">Pour tous</option><option value="3">Rang 3 et +</option><option value="5">Rang 5 et +</option><option value="6">Rang 6 et +</option><option value="8">Rang 8 (Maître)</option></select></div>
+      <button class="btn main" id="vdGo" style="margin-top:10px;width:100%" disabled>Publier dans la boutique</button>
+      <div class="note" id="vdMsg" style="margin-top:6px"></div>
+    </div>
     <div id="fxlist"></div>
     <div class="note">Boutique d’effets de l’appli : cadres de photo et bandeaux d’entrée. Les dessins sont dans l’appli ; ici tu changes les prix et tu actives ou retires un effet. Un pack coûte moins cher que ses pièces ; si le client en possède déjà une, elle est déduite du prix du pack.</div>
   </section>
@@ -767,7 +778,7 @@ async function loadFx(){
     '<button class="btn sm" data-fs="'+k+':'+esc(o.id)+'">Enregistrer</button></div></div>';
   const packs=(data.packs||[]).map(p=>row('pack',p,'<span class="tag">Pack</span>')).join('');
   const kn={frame:'Cadre',entry:'Bandeau d’entrée'};
-  const items=(data.items||[]).map(i=>row('item',i,'<span class="tag">'+kn[i.kind]+'</span><span class="tag">'+(+i.sold)+' vendu'+(i.sold>1?'s':'')+'</span>'+(i.min_rank?'<span class="tag">Rang '+i.min_rank+'+</span>':''))).join('');
+  const items=(data.items||[]).map(i=>row('item',i,'<span class="tag">'+kn[i.kind]+'</span><span class="tag">'+(+i.sold)+' vendu'+(i.sold>1?'s':'')+'</span>'+(i.min_rank?'<span class="tag">Rang '+i.min_rank+'+</span>':'')+(i.video?'<span class="tag">🎬 Vidéo</span> <a href="'+esc(i.video)+'" target="_blank" rel="noopener" style="font-size:.8rem">▶ voir</a>':''))).join('');
   L.innerHTML='<h2 style="font-size:1.05rem;margin:4px 0 8px">Packs</h2>'+packs+'<h2 style="font-size:1.05rem;margin:14px 0 8px">Effets à l’unité</h2>'+items;
   L.onclick=async e=>{
     const b=e.target.closest('[data-fs]');if(!b)return;
@@ -779,6 +790,42 @@ async function loadFx(){
     b.textContent='✓ Enregistré';c.classList.toggle('off',!ac);setTimeout(()=>{b.disabled=false;b.textContent='Enregistrer'},1200);
   };
 }
+
+/* ---------- Entrées vidéo ---------- */
+(()=>{
+  const f=$('vdFile'),pv=$('vdPrev'),go=$('vdGo'),msg=$('vdMsg');if(!f)return;
+  let ok=false,url=null;
+  const say=(t,bad)=>{msg.textContent=t||'';msg.className='note'+(bad?' err':'')};
+  f.onchange=()=>{
+    ok=false;go.disabled=true;say('');pv.style.display='none';if(url){URL.revokeObjectURL(url);url=null}
+    const file=f.files&&f.files[0];if(!file)return;
+    if(!/^video\/(mp4|webm)$/.test(file.type)){say('Choisis un fichier MP4 ou WebM.',1);return}
+    if(file.size>3*1024*1024){say('Vidéo trop lourde ('+(file.size/1048576).toFixed(1)+' Mo). Maximum 3 Mo : raccourcis-la ou baisse la qualité.',1);return}
+    url=URL.createObjectURL(file);pv.src=url;pv.style.display='block';
+    pv.onloadedmetadata=()=>{
+      if(pv.duration>8){say('Trop longue ('+pv.duration.toFixed(1)+' s). Maximum 8 secondes.',1);return}
+      ok=true;go.disabled=false;say('Prête : '+pv.duration.toFixed(1)+' s · '+(file.size/1048576).toFixed(1)+' Mo');
+    };
+    pv.onerror=()=>say('Cette vidéo ne se lit pas sur ce navigateur.',1);
+  };
+  go.onclick=async()=>{
+    const file=f.files&&f.files[0],name=$('vdName').value.trim(),pr=Math.round(+$('vdPrice').value),mr=+$('vdRank').value;
+    if(!ok||!file){say('Choisis d’abord une vidéo valide.',1);return}
+    if(name.length<2){say('Écris un nom.',1);return}
+    if(!(pr>=0&&pr<=100000)){say('Prix invalide.',1);return}
+    go.disabled=true;say('Envoi en cours…');
+    const ext=file.type==='video/webm'?'webm':'mp4',path='e/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;
+    try{
+      const up=await sb.storage.from('vyro-fxvid').upload(path,file,{contentType:file.type,cacheControl:'31536000'});
+      if(up.error)throw up.error;
+      const pub=sb.storage.from('vyro-fxvid').getPublicUrl(path).data.publicUrl;
+      const r=await sb.rpc('vyro_admin_fx_video',{p_id:null,p_name:name,p_price:pr,p_min_rank:mr,p_video:pub});
+      if(r.error){try{await sb.storage.from('vyro-fxvid').remove([path])}catch(x){}throw r.error}
+      say('✓ Publiée dans la boutique d’effets (onglet Bandeaux).');f.value='';pv.style.display='none';$('vdName').value='';ok=false;
+      loadFx();
+    }catch(e){say(emsg(e),1);go.disabled=false}
+  };
+})();
 
 /* ---------- Quiz (groupes) ---------- */
 let qzQ=[],qzS=[],qzLv='all',qzGr=[];
