@@ -228,7 +228,7 @@ input[type=time],input[type=date]{width:100%;padding:13px;border-radius:12px;bor
   <section id="p-fx" hidden>
     <div class="card" id="vdNew" style="padding:12px;margin-bottom:12px">
       <b>🎬 Nouvelle entrée vidéo</b>
-      <div class="note" style="margin:6px 0 10px">Courte vidéo plein écran (3 à 8 secondes, format vertical de préférence). Le son de la vidéo (musique) est joué aussi. Fichier MP4 ou WebM de 3 Mo maximum. Elle se joue chez tout le monde quand la personne entre dans un groupe, et son propriétaire peut la relancer avec le bouton 🎬 toutes les 30 minutes.</div>
+      <div class="note" style="margin:6px 0 10px">Courte vidéo plein écran (15 secondes maximum, format vertical de préférence). Le son de la vidéo (musique) est joué aussi. Fichier MP4 ou WebM de 6 Mo maximum. Elle se joue chez tout le monde quand la personne entre dans un groupe, et son propriétaire peut la relancer avec le bouton 🎬 toutes les 5 minutes.</div>
       <input type="file" id="vdFile" accept="video/mp4,video/webm">
       <video id="vdPrev" muted playsinline controls style="display:none;width:100%;max-height:260px;margin-top:8px;border-radius:10px;background:#000"></video>
       <label for="vdName" style="margin-top:8px">Nom dans la boutique</label><input type="text" id="vdName" maxlength="40" placeholder="Ex : Éclair du dragon">
@@ -800,13 +800,13 @@ async function loadFx(){
     ok=false;blob=null;go.disabled=true;say('');pv.style.display='none';if(url){URL.revokeObjectURL(url);url=null}
     const file=f.files&&f.files[0];if(!file)return;
     if(!/^video\/(mp4|webm)$/.test(file.type)){say('Choisis un fichier MP4 ou WebM.',1);return}
-    if(file.size>3*1024*1024){say('Vidéo trop lourde ('+(file.size/1048576).toFixed(1)+' Mo). Maximum 3 Mo : raccourcis-la ou baisse la qualité.',1);return}
+    if(file.size>6*1024*1024){say('Vidéo trop lourde ('+(file.size/1048576).toFixed(1)+' Mo). Maximum 6 Mo : raccourcis-la ou baisse la qualité.',1);return}
     say('Lecture du fichier…');
     file.arrayBuffer().then(buf=>{
       mime=file.type;blob=new Blob([buf],{type:file.type});
       url=URL.createObjectURL(blob);pv.src=url;pv.style.display='block';
       pv.onloadedmetadata=()=>{
-        if(pv.duration>8){say('Trop longue ('+pv.duration.toFixed(1)+' s). Maximum 8 secondes.',1);return}
+        if(pv.duration>15.5){say('Trop longue ('+pv.duration.toFixed(1)+' s). Maximum 15 secondes.',1);return}
         ok=true;go.disabled=false;say('Prête : '+pv.duration.toFixed(1)+' s · '+(blob.size/1048576).toFixed(2)+' Mo');
       };
     }).catch(()=>say('Impossible de lire ce fichier. Copie-le dans Téléchargements puis choisis-le de nouveau.',1));
