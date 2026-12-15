@@ -860,7 +860,8 @@ async function r2Put(base,path,blob,mime){
 })();
 
 /* ---------- Quiz (groupes) ---------- */
-let qzQ=[],qzS=[],qzLv='all',qzGr=[];
+let qzQ=[],qzS=[],qzLv='all',qzGr=[],qzAn=[],qzA='all';
+function qzAnOpt(sel,gen){return (gen?'<option value="">Mix général (aucun anime)</option>':'')+qzAn.map(a=>'<option value="'+esc(a.k)+'"'+(sel===a.k?' selected':'')+'>'+esc((a.e||'')+' '+a.n)+'</option>').join('')}
 const QLV={facile:'🟢 Facile',normal:'🟡 Normal',difficile:'🟠 Difficile',pro:'🔴 Pro'};
 const QDAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 function qzGroupsOpt(sel,all){return (all?'<option value="">Tous les groupes</option>':'')+qzGr.map(r=>'<option value="'+esc(r.id)+'"'+(sel===r.id?' selected':'')+'>'+esc(r.name)+(r.category==='general'?' (général)':'')+'</option>').join('')}
@@ -868,7 +869,8 @@ function qzLvOpt(sel){return Object.keys(QLV).map(k=>'<option value="'+k+'"'+(se
 async function loadQuiz(){
   $('qzlist').innerHTML='<div class="note" style="text-align:center">Chargement…</div>';
   if(!qzGr.length){const r=await sb.rpc('vyro_admin_rooms');if(!r.error)qzGr=(r.data||[]).filter(x=>x.category==='general'||x.category==='anime').sort((a,b)=>(a.category==='general'?0:1)-(b.category==='general'?0:1)||String(a.name).localeCompare(String(b.name)))}
-  const [q,s]=await Promise.all([sb.rpc('vyro_admin_quiz_q_list',{p_level:qzLv==='all'?null:qzLv}),sb.rpc('vyro_admin_quiz_sched_list')]);
+  if(!qzAn.length){const r=await sb.rpc('vyro_admin_quiz_animes');if(!r.error)qzAn=r.data||[]}
+  const [q,s]=await Promise.all([sb.rpc('vyro_admin_quiz_q_list',{p_level:qzLv==='all'?null:qzLv,p_anime:qzA==='all'?null:qzA}),sb.rpc('vyro_admin_quiz_sched_list')]);
   if(q.error||s.error){$('qzlist').innerHTML='<div class="note err" style="text-align:center">'+esc(emsg(q.error||s.error))+'</div>';return}
   qzQ=q.data||[];qzS=s.data||[];renderQuiz();
 }
@@ -879,15 +881,16 @@ function renderQuiz(){
     (s.title?'<small>'+esc(s.title)+'</small>':'')+
     '<div class="a"><button class="btn sm" data-sn="'+esc(s.id)+'">Modifier</button><button class="btn sm" data-sp="'+esc(s.id)+'">'+(s.active?'Pause':'Activer')+'</button><button class="btn sm del" data-sx="'+esc(s.id)+'">Supprimer</button></div></div></div>').join(''):'<div class="note" style="text-align:center">Aucun horaire fixe. Ajoutes-en un : le quiz se lancera tout seul.</div>';
   const qs=qzQ.length?qzQ.map(q=>'<div class="card rrow'+(q.active?'':' off')+'"><div class="sp"><b>'+esc(q.q)+'</b>'+
-    '<span class="tag">'+esc(QLV[q.level]||q.level)+'</span><span class="tag">'+(q.room?esc(q.room):'Tous les groupes')+'</span>'+(q.active?'':'<span class="tag">Masquée</span>')+
+    '<span class="tag">'+esc(QLV[q.level]||q.level)+'</span>'+(q.anime?'<span class="tag">🎌 '+esc((qzAn.find(a=>a.k===q.anime)||{n:q.anime}).n)+'</span>':'')+'<span class="tag">'+(q.room?esc(q.room):'Tous les groupes')+'</span>'+(q.active?'':'<span class="tag">Masquée</span>')+
     '<small>'+q.a.map((a,i)=>(i===q.c?'✅ ':'▫️ ')+esc(a)).join(' · ')+'</small>'+
     '<div class="a"><button class="btn sm" data-qe="'+q.id+'">Modifier</button><button class="btn sm" data-qt="'+q.id+'">'+(q.active?'Masquer':'Activer')+'</button><button class="btn sm del" data-qx="'+q.id+'">Supprimer</button></div></div></div>').join(''):'<div class="note" style="text-align:center">Aucune question.</div>';
   $('qzlist').innerHTML=
    '<div class="card"><h2 style="margin:0 0 8px;font-size:1.05rem">▶ Lancer un quiz maintenant</h2><label for="qlG">Groupe</label><select id="qlG">'+qzGroupsOpt('',0)+'</select><label for="qlL">Niveau</label><select id="qlL">'+qzLvOpt('normal')+'</select><button class="btn main" id="qlGo" type="button" style="margin-top:10px">Lancer (début dans 1 min)</button><div class="msg" id="qlM" role="status"></div></div>'+
    '<h2 class="qh">⏰ Horaires fixes <small class="mut">(heure du Niger)</small></h2><button class="btn main newb" id="qsnew" type="button">＋ Nouvel horaire</button>'+sc+
    '<h2 class="qh">❓ Questions ('+qzQ.length+')</h2><div class="r2"><button class="btn main" id="qqnew" type="button">＋ Nouvelle question</button><button class="btn" id="qqimp" type="button">📥 Ajouter plusieurs</button></div>'+
-   '<select id="qfL" style="margin:10px 0"><option value="all">Tous les niveaux</option>'+qzLvOpt(qzLv)+'</select>'+qs;
-  $('qfL').value=qzLv;
+   '<div class="r2"><select id="qfL" style="margin:10px 0"><option value="all">Tous les niveaux</option>'+qzLvOpt(qzLv)+'</select><select id="qfAn" style="margin:10px 0"><option value="all">Tous les animes</option><option value="">Mix général seulement</option>'+qzAnOpt(qzA===''||qzA==='all'?'':qzA,0)+'</select></div>'+qs;
+  $('qfL').value=qzLv;$('qfAn').value=qzA;
+  $('qfAn').onchange=()=>{qzA=$('qfAn').value;loadQuiz()};
   $('qfL').onchange=()=>{qzLv=$('qfL').value;loadQuiz()};
   $('qlGo').onclick=async()=>{const b=$('qlGo');b.disabled=true;say('qlM','');const {error}=await sb.rpc('vyro_admin_quiz_launch',{p_cid:$('qlG').value,p_level:$('qlL').value});b.disabled=false;say('qlM',error?qerr(error):'✅ Quiz lancé : un message est envoyé dans le groupe.',!!error)};
   $('qsnew').onclick=()=>schedForm(null);$('qqnew').onclick=()=>quesForm(null);$('qqimp').onclick=importForm;
@@ -904,7 +907,7 @@ $('qzlist').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
   if(d.qe){quesForm(qzQ.find(q=>String(q.id)===d.qe));return}
-  if(d.qt){const q=qzQ.find(x=>String(x.id)===d.qt);b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_q_save',{p_id:q.id,p_level:q.level,p_q:q.q,p_a:q.a,p_c:q.c,p_room:q.room_id,p_active:!q.active});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
+  if(d.qt){const q=qzQ.find(x=>String(x.id)===d.qt);b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_q_save',{p_id:q.id,p_level:q.level,p_q:q.q,p_a:q.a,p_c:q.c,p_room:q.room_id,p_active:!q.active,p_anime:q.anime||null});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
   if(d.qx){if(!confirm('Supprimer cette question ?'))return;b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_q_delete',{p_id:+d.qx});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
   if(d.sn){schedForm(qzS.find(s=>s.id===d.sn));return}
   if(d.sp){const s=qzS.find(x=>x.id===d.sp);b.disabled=true;const {error}=await sb.rpc('vyro_admin_quiz_sched_save',{p_id:s.id,p_cid:s.cid,p_level:s.level,p_time:s.time,p_days:s.days,p_once:s.once,p_title:s.title,p_active:!s.active});if(error){alert(qerr(error));b.disabled=false;return}loadQuiz();return}
@@ -933,11 +936,12 @@ function schedForm(s){
     $('mdl').hidden=true;loadQuiz()};
 }
 function quesForm(q){
-  const nw=!q;q=q||{level:qzLv==='all'?'facile':qzLv,q:'',a:['','','',''],c:0,room_id:null,active:true};
+  const nw=!q;q=q||{level:qzLv==='all'?'facile':qzLv,q:'',a:['','','',''],c:0,room_id:null,active:true,anime:(qzA&&qzA!=='all')?qzA:''};
   modal('<div class="pvt">'+(nw?'Nouvelle question':'Modifier la question')+'</div>'+
    '<label for="qfLv">Niveau</label><select id="qfLv">'+qzLvOpt(q.level)+'</select>'+
    '<label for="qfQ">Question</label><textarea id="qfQ" maxlength="220" style="min-height:70px">'+esc(q.q)+'</textarea>'+
    '<label>Réponses (coche la bonne)</label>'+[0,1,2,3].map(i=>'<div class="qa"><input type="radio" name="qfC" value="'+i+'"'+(q.c===i?' checked':'')+'><input type="text" class="qfA" maxlength="80" placeholder="Réponse '+(i+1)+'" value="'+esc(q.a[i]||'')+'"></div>').join('')+
+   '<label for="qfAnm">Pour quel anime ?</label><select id="qfAnm">'+qzAnOpt(q.anime||'',1)+'</select>'+
    '<label for="qfG">Pour quel groupe ?</label><select id="qfG">'+qzGroupsOpt(q.room_id||'',1)+'</select>'+
    '<div class="note" style="margin:6px 0 0">« Tous les groupes » : la question peut tomber partout. Choisis un groupe d’anime pour des questions propres à cet anime (s’il y en a au moins 5 pour un niveau, ce groupe n’aura que celles-là).</div>'+
    '<label class="chk"><input type="checkbox" id="qfA"'+(q.active?' checked':'')+'> Active</label>'+
@@ -948,7 +952,7 @@ function quesForm(q){
     if($('qfQ').value.trim().length<5){say('qfM','Écris la question.',1);return}
     if(a.some(x=>!x)){say('qfM','Remplis les 4 réponses.',1);return}
     const b=$('qfS');b.disabled=true;
-    const {error}=await sb.rpc('vyro_admin_quiz_q_save',{p_id:nw?null:q.id,p_level:$('qfLv').value,p_q:$('qfQ').value,p_a:a,p_c:c?+c.value:0,p_room:$('qfG').value||null,p_active:$('qfA').checked});
+    const {error}=await sb.rpc('vyro_admin_quiz_q_save',{p_id:nw?null:q.id,p_level:$('qfLv').value,p_q:$('qfQ').value,p_a:a,p_c:c?+c.value:0,p_room:$('qfG').value||null,p_active:$('qfA').checked,p_anime:$('qfAnm').value});
     b.disabled=false;if(error){say('qfM',qerr(error),1);return}
     $('mdl').hidden=true;loadQuiz()};
 }
